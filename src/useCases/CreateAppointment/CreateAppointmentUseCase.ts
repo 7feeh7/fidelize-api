@@ -93,6 +93,7 @@ export class CreateAppointmentUseCase {
 				notes: data.notes,
 				customerRewardsRepository: this.customerRewardsRepository,
 				rewardUsageService,
+				now: appointmentDate,
 			});
 
 		if (discountAmount > subtotal) {
