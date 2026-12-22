@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import { validateServiceInput } from "@/utils/serviceValidation";
 import type { IUpdateServiceRequestDTO } from "./UpdateServiceDTO";
@@ -12,13 +13,13 @@ export class UpdateServiceUseCase {
 		validateServiceInput(data);
 
 		if (typeof data.active !== "boolean") {
-			throw new Error("Status do serviço inválido");
+			throw new ValidationError("Status do serviço inválido");
 		}
 
 		const existing = await this.servicesRepository.findById(tenantId, data.id);
 
 		if (!existing) {
-			throw new Error("Serviço não encontrado");
+			throw new ValidationError("Serviço não encontrado");
 		}
 
 		const serviceAlreadyExists = await this.servicesRepository.findByName(
@@ -27,7 +28,7 @@ export class UpdateServiceUseCase {
 		);
 
 		if (serviceAlreadyExists && serviceAlreadyExists.id !== data.id) {
-			throw new Error("O serviço já existe");
+			throw new ValidationError("O serviço já existe");
 		}
 
 		existing.name = data.name;

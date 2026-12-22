@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
 import { Appointment } from "@/entities/Appointment";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IAppointmentsRepository } from "@/repositories/IAppointmentsRepository";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
@@ -46,11 +47,11 @@ export class CreateAppointmentUseCase {
 		data: ICreateAppointmentRequestDTO,
 	): Promise<ICreateAppointmentResponseDTO> {
 		if (!data.customerId?.trim()) {
-			throw new Error("Informe o cliente");
+			throw new ValidationError("Informe o cliente");
 		}
 
 		if (!data.loggedUserId?.trim()) {
-			throw new Error("Usuário não identificado");
+			throw new ValidationError("Usuário não identificado");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -59,14 +60,14 @@ export class CreateAppointmentUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const resolvedUserId = data.userId?.trim() || data.loggedUserId;
 		const user = await this.usersRepository.findById(tenantId, resolvedUserId);
 
 		if (!user) {
-			throw new Error("Usuário não encontrado");
+			throw new ValidationError("Usuário não encontrado");
 		}
 
 		const appointmentDate = parseAppointmentDate(data.appointmentDate);
@@ -97,7 +98,7 @@ export class CreateAppointmentUseCase {
 			});
 
 		if (discountAmount > subtotal) {
-			throw new Error("O desconto não pode ser maior que o subtotal");
+			throw new ValidationError("O desconto não pode ser maior que o subtotal");
 		}
 
 		const total = computeTotal(subtotal, discountAmount);

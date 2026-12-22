@@ -1,5 +1,9 @@
 import jwt from "jsonwebtoken";
 import { describe, expect, it } from "vitest";
+import {
+	INVALID_TOKEN_MESSAGE,
+	UnauthorizedError,
+} from "@/errors/UnauthorizedError";
 import { JwtTokenProvider } from "./JwtTokenProvider";
 
 const SECRET = "test-secret";
@@ -29,7 +33,9 @@ describe("JwtTokenProvider", () => {
 			SECRET,
 		);
 
-		expect(() => sut.verifyAccessToken(token)).toThrow("Token inválido");
+		expect(() => sut.verifyAccessToken(token)).toThrow(
+			new UnauthorizedError(INVALID_TOKEN_MESSAGE),
+		);
 	});
 
 	it("rejeita token com papel desconhecido", () => {
@@ -43,7 +49,9 @@ describe("JwtTokenProvider", () => {
 			SECRET,
 		);
 
-		expect(() => sut.verifyAccessToken(token)).toThrow("Token inválido");
+		expect(() => sut.verifyAccessToken(token)).toThrow(
+			new UnauthorizedError(INVALID_TOKEN_MESSAGE),
+		);
 	});
 
 	it("rejeita token assinado com outro segredo", () => {
@@ -57,6 +65,8 @@ describe("JwtTokenProvider", () => {
 			"outro-segredo",
 		);
 
-		expect(() => sut.verifyAccessToken(token)).toThrow("Token inválido");
+		expect(() => sut.verifyAccessToken(token)).toThrow(
+			new UnauthorizedError(INVALID_TOKEN_MESSAGE),
+		);
 	});
 });

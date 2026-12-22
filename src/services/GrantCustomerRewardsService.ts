@@ -1,5 +1,6 @@
 import { CustomerReward } from "@/entities/CustomerReward";
 import type { Referral } from "@/entities/Referral";
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type {
 	ILoyaltyRulesRepository,
@@ -127,11 +128,11 @@ export class GrantCustomerRewardsService {
 		);
 
 		if (!record) {
-			throw new Error("Regra de fidelidade não encontrada");
+			throw new ValidationError("Regra de fidelidade não encontrada");
 		}
 
 		if (!record.rule.active) {
-			throw new Error("A regra de fidelidade está inativa");
+			throw new ValidationError("A regra de fidelidade está inativa");
 		}
 
 		const [granted] = await this.grantRulesForCustomer(
@@ -142,7 +143,9 @@ export class GrantCustomerRewardsService {
 		);
 
 		if (!granted) {
-			throw new Error("Este benefício já foi concedido para o cliente");
+			throw new ValidationError(
+				"Este benefício já foi concedido para o cliente",
+			);
 		}
 
 		return granted;

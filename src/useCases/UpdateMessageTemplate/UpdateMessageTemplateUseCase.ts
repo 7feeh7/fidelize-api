@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessageTemplatesRepository } from "@/repositories/IMessageTemplatesRepository";
 import {
 	normalizeMessageTemplateInput,
@@ -20,7 +21,7 @@ export class UpdateMessageTemplateUseCase {
 		);
 
 		if (!existing) {
-			throw new Error("Modelo de mensagem não encontrado");
+			throw new ValidationError("Modelo de mensagem não encontrado");
 		}
 
 		validateMessageTemplateInput({

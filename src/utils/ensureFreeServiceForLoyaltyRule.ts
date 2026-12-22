@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import type { NormalizedLoyaltyRuleInput } from "./loyaltyRuleValidation";
 
@@ -16,7 +17,7 @@ export async function ensureFreeServiceForLoyaltyRule(
 	);
 
 	if (!service) {
-		throw new Error("Serviço grátis inválido");
+		throw new ValidationError("Serviço grátis inválido");
 	}
 
 	return service.name;

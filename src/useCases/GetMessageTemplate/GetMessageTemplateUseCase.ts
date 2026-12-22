@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessageTemplatesRepository } from "@/repositories/IMessageTemplatesRepository";
 import { mapMessageTemplateToDTO } from "@/utils/mapMessageTemplateToDTO";
 import type {
@@ -20,7 +21,7 @@ export class GetMessageTemplateUseCase {
 		);
 
 		if (!template) {
-			throw new Error("Modelo de mensagem não encontrado");
+			throw new ValidationError("Modelo de mensagem não encontrado");
 		}
 
 		return mapMessageTemplateToDTO(template);

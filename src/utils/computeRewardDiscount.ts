@@ -1,4 +1,5 @@
 import type { LoyaltyRewardType } from "@/entities/LoyaltyRule";
+import { ValidationError } from "@/errors/ValidationError";
 import { roundMoney } from "@/utils/appointmentCalculations";
 
 export interface RewardDiscountInput {
@@ -20,19 +21,21 @@ export function computeRewardDiscount(input: RewardDiscountInput): number {
 	switch (rewardType) {
 		case "PERCENT_DISCOUNT": {
 			if (input.rewardValue == null || input.rewardValue <= 0) {
-				throw new Error("Benefício com percentual inválido");
+				throw new ValidationError("Benefício com percentual inválido");
 			}
 			return roundMoney(subtotal * (input.rewardValue / 100));
 		}
 		case "FIXED_DISCOUNT": {
 			if (input.rewardValue == null || input.rewardValue <= 0) {
-				throw new Error("Benefício com valor fixo inválido");
+				throw new ValidationError("Benefício com valor fixo inválido");
 			}
 			return roundMoney(Math.min(input.rewardValue, subtotal));
 		}
 		case "FREE_SERVICE": {
 			if (!input.freeServiceId) {
-				throw new Error("Benefício de serviço grátis sem serviço configurado");
+				throw new ValidationError(
+					"Benefício de serviço grátis sem serviço configurado",
+				);
 			}
 
 			const matchingServiceIds = input.itemServiceIds.filter(
@@ -40,7 +43,7 @@ export function computeRewardDiscount(input: RewardDiscountInput): number {
 			);
 
 			if (matchingServiceIds.length === 0) {
-				throw new Error(
+				throw new ValidationError(
 					"O serviço gratuito do benefício não está entre os itens do atendimento",
 				);
 			}
@@ -48,7 +51,7 @@ export function computeRewardDiscount(input: RewardDiscountInput): number {
 			const price = input.itemPricesByServiceId.get(input.freeServiceId);
 
 			if (price == null) {
-				throw new Error(
+				throw new ValidationError(
 					"O serviço gratuito do benefício não está entre os itens do atendimento",
 				);
 			}
@@ -56,6 +59,6 @@ export function computeRewardDiscount(input: RewardDiscountInput): number {
 			return roundMoney(Math.min(price, subtotal));
 		}
 		default:
-			throw new Error("Tipo de benefício não suportado");
+			throw new ValidationError("Tipo de benefício não suportado");
 	}
 }

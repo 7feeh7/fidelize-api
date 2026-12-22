@@ -13,28 +13,22 @@ export class ListCustomersController {
 	constructor(private listCustomersUseCase: ListCustomersUseCase) {}
 
 	async handle(request: Request, response: Response): Promise<Response> {
-		try {
-			const page = parsePositiveInt(request.query.page, 1);
-			const perPage = parsePositiveInt(request.query.perPage, 10);
-			const search =
-				typeof request.query.search === "string"
-					? request.query.search
-					: undefined;
+		const page = parsePositiveInt(request.query.page, 1);
+		const perPage = parsePositiveInt(request.query.perPage, 10);
+		const search =
+			typeof request.query.search === "string"
+				? request.query.search
+				: undefined;
 
-			const result = await this.listCustomersUseCase.execute(
-				request.auth.tenantId,
-				{
-					page,
-					perPage,
-					search,
-				},
-			);
+		const result = await this.listCustomersUseCase.execute(
+			request.auth.tenantId,
+			{
+				page,
+				perPage,
+				search,
+			},
+		);
 
-			return response.status(200).json(result);
-		} catch (err: unknown) {
-			return response.status(400).json({
-				message: (err as Error).message || "Unexpected error",
-			});
-		}
+		return response.status(200).json(result);
 	}
 }

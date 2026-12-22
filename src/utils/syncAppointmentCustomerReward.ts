@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type {
 	CustomerRewardListItem,
 	ICustomerRewardsRepository,
@@ -40,7 +41,7 @@ export async function syncAppointmentCustomerReward(params: {
 			);
 
 		if (!consumed) {
-			throw new Error("O benefício não está disponível para uso");
+			throw new ValidationError("O benefício não está disponível para uso");
 		}
 	}
 }

@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessageTemplatesRepository } from "@/repositories/IMessageTemplatesRepository";
 import type { FillMessageTemplateService } from "@/services/FillMessageTemplateService";
 import type {
@@ -24,14 +25,14 @@ export class PreviewMessageTemplateUseCase {
 			);
 
 			if (!template) {
-				throw new Error("Modelo de mensagem não encontrado");
+				throw new ValidationError("Modelo de mensagem não encontrado");
 			}
 
 			content = template.content;
 		}
 
 		if (!content) {
-			throw new Error("Conteúdo obrigatório");
+			throw new ValidationError("Conteúdo obrigatório");
 		}
 
 		const preview = await this.fillMessageTemplateService.execute(

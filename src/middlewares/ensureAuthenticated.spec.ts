@@ -1,7 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
+import {
+	INVALID_TOKEN_MESSAGE,
+	TOKEN_NOT_PROVIDED_MESSAGE,
+	UnauthorizedError,
+} from "@/errors/UnauthorizedError";
 import type { ITokenProvider } from "@/providers/ITokenProvider";
-import { TOKEN_NOT_PROVIDED_MESSAGE } from "@/useCases/GetMe/GetMeUseCase";
 import { createEnsureAuthenticated } from "./ensureAuthenticated";
 
 describe("createEnsureAuthenticated", () => {
@@ -17,12 +21,10 @@ describe("createEnsureAuthenticated", () => {
 		const request = {
 			headers: { authorization },
 		} as Request;
-		const json = vi.fn();
-		const status = vi.fn(() => ({ json }));
-		const response = { status } as unknown as Response;
+		const response = {} as Response;
 		const next = vi.fn() as NextFunction;
 
-		return { request, response, status, json, next };
+		return { request, response, next };
 	}
 
 	it("preenche request.auth com os dados do token e chama next", () => {
@@ -44,33 +46,31 @@ describe("createEnsureAuthenticated", () => {
 			tenantId: "tenant-1",
 			role: "ATTENDANT",
 		});
-		expect(next).toHaveBeenCalled();
+		expect(next).toHaveBeenCalledExactlyOnceWith();
 	});
 
-	it("retorna 401 quando o token não é informado", () => {
-		const { request, response, status, json, next } = createMocks();
+	it("encaminha UnauthorizedError quando o token não é informado", () => {
+		const { request, response, next } = createMocks();
 
 		sut(request, response, next);
 
-		expect(status).toHaveBeenCalledWith(401);
-		expect(json).toHaveBeenCalledWith({
-			message: TOKEN_NOT_PROVIDED_MESSAGE,
-		});
-		expect(next).not.toHaveBeenCalled();
-	});
-
-	it("retorna 401 quando o token é inválido", () => {
-		const { request, response, status, json, next } = createMocks(
-			"Bearer invalid-token",
+		expect(next).toHaveBeenCalledExactlyOnceWith(
+			new UnauthorizedError(TOKEN_NOT_PROVIDED_MESSAGE),
 		);
+		expect(request.auth).toBeUndefined();
+	});
+
+	it("encaminha UnauthorizedError quando o token é inválido", () => {
+		const { request, response, next } = createMocks("Bearer invalid-token");
 		vi.mocked(tokenProvider.verifyAccessToken).mockImplementation(() => {
-			throw new Error("Token inválido");
+			throw new UnauthorizedError(INVALID_TOKEN_MESSAGE);
 		});
 
 		sut(request, response, next);
 
-		expect(status).toHaveBeenCalledWith(401);
-		expect(json).toHaveBeenCalledWith({ message: "Token inválido" });
-		expect(next).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledExactlyOnceWith(
+			new UnauthorizedError(INVALID_TOKEN_MESSAGE),
+		);
+		expect(request.auth).toBeUndefined();
 	});
 });

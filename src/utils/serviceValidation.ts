@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 export interface ServiceInput {
 	name: string;
 	description?: string | null;
@@ -8,14 +9,14 @@ export interface ServiceInput {
 
 export function validateServiceInput(data: ServiceInput): void {
 	if (data.price < 0) {
-		throw new Error("Preço inválido");
+		throw new ValidationError("Preço inválido");
 	}
 
 	if (
 		data.durationMinutes != null &&
 		(!Number.isInteger(data.durationMinutes) || data.durationMinutes <= 0)
 	) {
-		throw new Error("Duração inválida");
+		throw new ValidationError("Duração inválida");
 	}
 
 	if (
@@ -23,6 +24,6 @@ export function validateServiceInput(data: ServiceInput): void {
 		(!Number.isInteger(data.suggestedReturnDays) ||
 			data.suggestedReturnDays <= 0)
 	) {
-		throw new Error("Prazo de retorno sugerido inválido");
+		throw new ValidationError("Prazo de retorno sugerido inválido");
 	}
 }

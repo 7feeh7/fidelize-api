@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
 import { Referral } from "@/entities/Referral";
+import { ValidationError } from "@/errors/ValidationError";
 import { PostgresCustomersRepository } from "@/repositories/implementations/PostgresCustomersRepository";
 import { PostgresReferralsRepository } from "@/repositories/implementations/PostgresReferralsRepository";
 import { createGrantCustomerRewardsService } from "@/services/createGrantCustomerRewardsService";
@@ -28,15 +29,17 @@ export class CreateReferralUseCase {
 			const referredId = data.referredId?.trim();
 
 			if (!referrerId) {
-				throw new Error("Informe quem indicou o cliente");
+				throw new ValidationError("Informe quem indicou o cliente");
 			}
 
 			if (!referredId) {
-				throw new Error("Informe o cliente indicado");
+				throw new ValidationError("Informe o cliente indicado");
 			}
 
 			if (referrerId === referredId) {
-				throw new Error("Indicador e indicado devem ser clientes diferentes");
+				throw new ValidationError(
+					"Indicador e indicado devem ser clientes diferentes",
+				);
 			}
 
 			const existingReferral = await referralsRepository.findByReferredId(
@@ -45,7 +48,7 @@ export class CreateReferralUseCase {
 			);
 
 			if (existingReferral) {
-				throw new Error("Este cliente já foi indicado");
+				throw new ValidationError("Este cliente já foi indicado");
 			}
 
 			const referrer = await customersRepository.findActiveById(
@@ -54,7 +57,7 @@ export class CreateReferralUseCase {
 			);
 
 			if (!referrer) {
-				throw new Error("Indicador não encontrado");
+				throw new ValidationError("Indicador não encontrado");
 			}
 
 			const referred = await customersRepository.findActiveById(
@@ -63,7 +66,7 @@ export class CreateReferralUseCase {
 			);
 
 			if (!referred) {
-				throw new Error("Cliente indicado não encontrado");
+				throw new ValidationError("Cliente indicado não encontrado");
 			}
 
 			const referral = new Referral({

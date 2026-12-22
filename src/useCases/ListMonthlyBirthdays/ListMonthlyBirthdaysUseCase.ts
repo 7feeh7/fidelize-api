@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IBirthdaysRepository } from "@/repositories/IBirthdaysRepository";
 import { computeAge } from "@/utils/birthday";
 import { getTodayDateOnly } from "@/utils/getTodayDateOnly";
@@ -20,11 +21,11 @@ export class ListMonthlyBirthdaysUseCase {
 		const month = data.month ?? defaultMonth;
 
 		if (!Number.isInteger(year) || year < 1900 || year > 2200) {
-			throw new Error("Ano inválido");
+			throw new ValidationError("Ano inválido");
 		}
 
 		if (!Number.isInteger(month) || month < 1 || month > 12) {
-			throw new Error("Mês inválido");
+			throw new ValidationError("Mês inválido");
 		}
 
 		const records = await this.birthdaysRepository.listInMonth(

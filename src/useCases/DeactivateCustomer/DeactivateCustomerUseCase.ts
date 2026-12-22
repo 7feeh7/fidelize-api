@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { IDeactivateCustomerRequestDTO } from "./DeactivateCustomerDTO";
 
@@ -14,7 +15,7 @@ export class DeactivateCustomerUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		await this.customersRepository.deactivate(tenantId, id);

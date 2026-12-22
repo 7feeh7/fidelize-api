@@ -1,4 +1,5 @@
 import { AppointmentItem } from "@/entities/AppointmentItem";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import { computeReturnDueDate, roundMoney } from "./appointmentCalculations";
 
@@ -20,7 +21,7 @@ export async function prepareAppointmentItems(
 	options?: PrepareAppointmentItemsOptions,
 ): Promise<AppointmentItem[]> {
 	if (!requestItems?.length) {
-		throw new Error("Informe pelo menos um serviço");
+		throw new ValidationError("Informe pelo menos um serviço");
 	}
 
 	const previousDate = options?.previousAppointmentDate;
@@ -52,12 +53,12 @@ export async function prepareAppointmentItems(
 				!service ||
 				(!service.active && !allowedInactiveServiceIds.has(item.serviceId))
 			) {
-				throw new Error("Serviço não encontrado ou inativo");
+				throw new ValidationError("Serviço não encontrado ou inativo");
 			}
 		}
 
 		if (item.price < 0 || Number.isNaN(item.price)) {
-			throw new Error("Preço do serviço inválido");
+			throw new ValidationError("Preço do serviço inválido");
 		}
 
 		let returnDueDate: string | null;
@@ -88,7 +89,7 @@ export function parseAppointmentDate(value: string): Date {
 	const appointmentDate = new Date(value);
 
 	if (Number.isNaN(appointmentDate.getTime())) {
-		throw new Error("Data do atendimento inválida");
+		throw new ValidationError("Data do atendimento inválida");
 	}
 
 	return appointmentDate;
@@ -98,7 +99,7 @@ export function normalizeDiscountAmount(value: number | undefined): number {
 	const discountAmount = value ?? 0;
 
 	if (discountAmount < 0 || Number.isNaN(discountAmount)) {
-		throw new Error("Desconto inválido");
+		throw new ValidationError("Desconto inválido");
 	}
 
 	return roundMoney(discountAmount);

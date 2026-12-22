@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessagesRepository } from "@/repositories/IMessagesRepository";
 import { buildWhatsAppLink } from "@/utils/buildWhatsAppLink";
 import type { IGetMessageWhatsAppLinkResponseDTO } from "./GetMessageWhatsAppLinkDTO";
@@ -12,7 +13,7 @@ export class GetMessageWhatsAppLinkUseCase {
 		const messageId = id?.trim();
 
 		if (!messageId) {
-			throw new Error("Informe a mensagem");
+			throw new ValidationError("Informe a mensagem");
 		}
 
 		const listItem = await this.messagesRepository.findListItemById(
@@ -21,11 +22,13 @@ export class GetMessageWhatsAppLinkUseCase {
 		);
 
 		if (!listItem) {
-			throw new Error("Mensagem não encontrada");
+			throw new ValidationError("Mensagem não encontrada");
 		}
 
 		if (listItem.message.status !== "PENDING") {
-			throw new Error("Somente mensagens pendentes possuem link de envio");
+			throw new ValidationError(
+				"Somente mensagens pendentes possuem link de envio",
+			);
 		}
 
 		const whatsappUrl = buildWhatsAppLink(
@@ -34,7 +37,7 @@ export class GetMessageWhatsAppLinkUseCase {
 		);
 
 		if (!whatsappUrl) {
-			throw new Error("Telefone do cliente inválido para WhatsApp");
+			throw new ValidationError("Telefone do cliente inválido para WhatsApp");
 		}
 
 		return { whatsappUrl };

@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ILoyaltyRulesRepository } from "@/repositories/ILoyaltyRulesRepository";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import { ensureFreeServiceForLoyaltyRule } from "@/utils/ensureFreeServiceForLoyaltyRule";
@@ -26,7 +27,7 @@ export class UpdateLoyaltyRuleUseCase {
 		);
 
 		if (!existing) {
-			throw new Error("Regra de fidelidade não encontrada");
+			throw new ValidationError("Regra de fidelidade não encontrada");
 		}
 
 		await ensureFreeServiceForLoyaltyRule(

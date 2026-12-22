@@ -16,6 +16,7 @@ function isLambdaEnvironment(): boolean {
 
 const config: Knex.Config = {
 	client: "pg",
+	compileSqlOnError: false,
 	connection: {
 		host: process.env.DB_HOST,
 		port: Number(process.env.DB_PORT),

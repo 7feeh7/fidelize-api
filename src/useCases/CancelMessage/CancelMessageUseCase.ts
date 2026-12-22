@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessagesRepository } from "@/repositories/IMessagesRepository";
 
 export class CancelMessageUseCase {
@@ -7,17 +8,19 @@ export class CancelMessageUseCase {
 		const messageId = id?.trim();
 
 		if (!messageId) {
-			throw new Error("Informe a mensagem");
+			throw new ValidationError("Informe a mensagem");
 		}
 
 		const message = await this.messagesRepository.findById(tenantId, messageId);
 
 		if (!message) {
-			throw new Error("Mensagem não encontrada");
+			throw new ValidationError("Mensagem não encontrada");
 		}
 
 		if (message.status !== "PENDING") {
-			throw new Error("Somente mensagens pendentes podem ser descartadas");
+			throw new ValidationError(
+				"Somente mensagens pendentes podem ser descartadas",
+			);
 		}
 
 		await this.messagesRepository.cancel(tenantId, messageId);

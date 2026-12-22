@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { GrantCustomerRewardsService } from "@/services/GrantCustomerRewardsService";
@@ -22,11 +23,11 @@ export class GrantManualCustomerRewardUseCase {
 		const loyaltyRuleId = data.loyaltyRuleId?.trim();
 
 		if (!customerId) {
-			throw new Error("Informe o cliente");
+			throw new ValidationError("Informe o cliente");
 		}
 
 		if (!loyaltyRuleId) {
-			throw new Error("Informe a regra de fidelidade");
+			throw new ValidationError("Informe a regra de fidelidade");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -35,7 +36,7 @@ export class GrantManualCustomerRewardUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const granted = await this.grantCustomerRewardsService.grantManual(
@@ -53,7 +54,9 @@ export class GrantManualCustomerRewardUseCase {
 		const rewardItem = items.find((item) => item.reward.id === granted.id);
 
 		if (!rewardItem) {
-			throw new Error("Não foi possível carregar o benefício concedido");
+			throw new ValidationError(
+				"Não foi possível carregar o benefício concedido",
+			);
 		}
 
 		return {

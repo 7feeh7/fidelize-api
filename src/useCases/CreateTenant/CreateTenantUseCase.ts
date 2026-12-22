@@ -2,6 +2,7 @@ import type { Knex } from "knex";
 import { DEFAULT_MESSAGE_TEMPLATES } from "@/config/defaultMessageTemplates";
 import { MessageTemplate } from "@/entities/MessageTemplate";
 import { Tenant } from "@/entities/Tenant";
+import { ValidationError } from "@/errors/ValidationError";
 import type { ITenantsRepository } from "@/repositories/ITenantsRepository";
 import { PostgresMessageTemplatesRepository } from "@/repositories/implementations/PostgresMessageTemplatesRepository";
 import { PostgresTenantsRepository } from "@/repositories/implementations/PostgresTenantsRepository";
@@ -29,15 +30,17 @@ export class CreateTenantUseCase {
 		const slug = data.slug?.trim();
 
 		if (!name || name.length > MAX_NAME_LENGTH) {
-			throw new Error("Nome do negócio inválido");
+			throw new ValidationError("Nome do negócio inválido");
 		}
 
 		if (!slug || slug.length > MAX_SLUG_LENGTH || !SLUG_PATTERN.test(slug)) {
-			throw new Error("Slug inválido: use letras minúsculas, números e hífens");
+			throw new ValidationError(
+				"Slug inválido: use letras minúsculas, números e hífens",
+			);
 		}
 
 		if (await this.tenantsRepository.findBySlug(slug)) {
-			throw new Error(SLUG_IN_USE_MESSAGE);
+			throw new ValidationError(SLUG_IN_USE_MESSAGE);
 		}
 
 		const tenant = new Tenant({ name, slug, status: "TRIAL" });
@@ -59,7 +62,7 @@ export class CreateTenantUseCase {
 			});
 		} catch (error) {
 			if (isPostgresUniqueViolation(error)) {
-				throw new Error(SLUG_IN_USE_MESSAGE);
+				throw new ValidationError(SLUG_IN_USE_MESSAGE);
 			}
 
 			throw error;

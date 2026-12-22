@@ -1,4 +1,5 @@
 import type { LoyaltyRewardType } from "@/entities/LoyaltyRule";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IAppointmentsRepository } from "@/repositories/IAppointmentsRepository";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
@@ -50,7 +51,7 @@ export class BuildMessageTemplateVariableValuesService {
 		const tenant = await this.tenantsRepository.findById(tenantId);
 
 		if (!tenant) {
-			throw new Error("Negócio não encontrado");
+			throw new ValidationError("Negócio não encontrado");
 		}
 
 		if (!customerId) {
@@ -63,7 +64,7 @@ export class BuildMessageTemplateVariableValuesService {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const values: MessageTemplateVariableValues = {

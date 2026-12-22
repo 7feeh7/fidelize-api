@@ -1,5 +1,9 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { USER_ROLES, type UserRole } from "@/entities/User";
+import {
+	INVALID_TOKEN_MESSAGE,
+	UnauthorizedError,
+} from "@/errors/UnauthorizedError";
 import type { ITokenPayload, ITokenProvider } from "../ITokenProvider";
 
 export class JwtTokenProvider implements ITokenProvider {
@@ -38,7 +42,7 @@ export class JwtTokenProvider implements ITokenProvider {
 				!decoded.sub.trim() ||
 				!decoded.email.trim()
 			) {
-				throw new Error("Token inválido");
+				throw new UnauthorizedError(INVALID_TOKEN_MESSAGE);
 			}
 
 			return {
@@ -48,7 +52,7 @@ export class JwtTokenProvider implements ITokenProvider {
 				role: decoded.role as UserRole,
 			};
 		} catch {
-			throw new Error("Token inválido");
+			throw new UnauthorizedError(INVALID_TOKEN_MESSAGE);
 		}
 	}
 }

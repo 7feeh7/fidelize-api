@@ -9,7 +9,8 @@ export interface LoggerEnv {
 export function resolveLoggerOptions(env: LoggerEnv): LoggerOptions {
 	const level = env.LOG_LEVEL ?? (env.VITEST === "true" ? "silent" : "info");
 
-	const options: LoggerOptions = { level };
+	// `detail` do Postgres pode trazer a linha inteira que falhou, com dados pessoais.
+	const options: LoggerOptions = { level, redact: ["err.detail"] };
 
 	if (env.NODE_ENV === "development") {
 		options.transport = {

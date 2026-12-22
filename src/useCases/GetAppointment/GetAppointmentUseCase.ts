@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IAppointmentsRepository } from "@/repositories/IAppointmentsRepository";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import { mapCustomerRewardToDTO } from "@/utils/mapCustomerRewardToDTO";
@@ -22,7 +23,7 @@ export class GetAppointmentUseCase {
 		);
 
 		if (!appointment) {
-			throw new Error("Atendimento não encontrado");
+			throw new ValidationError("Atendimento não encontrado");
 		}
 
 		const usedRewardDetail =

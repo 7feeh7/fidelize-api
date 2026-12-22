@@ -1,4 +1,5 @@
 import { LEAD_SOURCES } from "@/entities/Customer";
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { IReferralsRepository } from "@/repositories/IReferralsRepository";
 import type { CreateReferralUseCase } from "../CreateReferral/CreateReferralUseCase";
@@ -16,7 +17,7 @@ export class UpdateCustomerUseCase {
 		data: IUpdateCustomerRequestDTO,
 	): Promise<void> {
 		if (!LEAD_SOURCES.includes(data.leadSource)) {
-			throw new Error("Origem do lead inválida");
+			throw new ValidationError("Origem do lead inválida");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -25,7 +26,7 @@ export class UpdateCustomerUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		if (data.phone !== customer.phone) {
@@ -34,7 +35,7 @@ export class UpdateCustomerUseCase {
 				data.phone,
 			);
 			if (phoneInUse && phoneInUse.id !== customer.id) {
-				throw new Error("O cliente já existe");
+				throw new ValidationError("O cliente já existe");
 			}
 		}
 
@@ -48,7 +49,7 @@ export class UpdateCustomerUseCase {
 			!existingReferral &&
 			!data.referrerId?.trim()
 		) {
-			throw new Error("Informe quem indicou o cliente");
+			throw new ValidationError("Informe quem indicou o cliente");
 		}
 
 		customer.name = data.name;

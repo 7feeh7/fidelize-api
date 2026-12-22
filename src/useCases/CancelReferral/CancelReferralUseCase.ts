@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IReferralsRepository } from "@/repositories/IReferralsRepository";
 import type { ICancelReferralRequestDTO } from "./CancelReferralDTO";
 
@@ -11,11 +12,13 @@ export class CancelReferralUseCase {
 		const referral = await this.referralsRepository.findById(tenantId, id);
 
 		if (!referral) {
-			throw new Error("Indicação não encontrada");
+			throw new ValidationError("Indicação não encontrada");
 		}
 
 		if (referral.status !== "PENDING") {
-			throw new Error("Somente indicações pendentes podem ser canceladas");
+			throw new ValidationError(
+				"Somente indicações pendentes podem ser canceladas",
+			);
 		}
 
 		referral.status = "CANCELED";

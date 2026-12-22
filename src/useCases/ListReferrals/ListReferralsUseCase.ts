@@ -1,4 +1,5 @@
 import { REFERRAL_STATUSES } from "@/entities/Referral";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IReferralsRepository } from "@/repositories/IReferralsRepository";
 import type {
 	IListReferralsRequestDTO,
@@ -13,7 +14,7 @@ export class ListReferralsUseCase {
 		data: IListReferralsRequestDTO,
 	): Promise<IListReferralsResponseDTO> {
 		if (data.status && !REFERRAL_STATUSES.includes(data.status)) {
-			throw new Error("Status de indicação inválido");
+			throw new ValidationError("Status de indicação inválido");
 		}
 
 		const page = data.page < 1 ? 1 : data.page;

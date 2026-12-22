@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { IReturnRemindersRepository } from "@/repositories/IReturnRemindersRepository";
 import { getTodayDateOnly } from "@/utils/getTodayDateOnly";
@@ -16,7 +17,7 @@ export class GetCustomerReturnSummaryUseCase {
 		const normalizedCustomerId = customerId?.trim();
 
 		if (!normalizedCustomerId) {
-			throw new Error("Informe o cliente");
+			throw new ValidationError("Informe o cliente");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -25,7 +26,7 @@ export class GetCustomerReturnSummaryUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const nextSuggestedReturnDate =

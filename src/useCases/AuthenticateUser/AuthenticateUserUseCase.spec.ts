@@ -2,6 +2,8 @@ import jwt from "jsonwebtoken";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Tenant, type TenantStatus } from "@/entities/Tenant";
 import { User } from "@/entities/User";
+import { ForbiddenError } from "@/errors/ForbiddenError";
+import { UnauthorizedError } from "@/errors/UnauthorizedError";
 import type { IHashProvider } from "@/providers/IHashProvider";
 import type { ITokenProvider } from "@/providers/ITokenProvider";
 import type { ITenantsRepository } from "@/repositories/ITenantsRepository";
@@ -157,7 +159,7 @@ describe("AuthenticateUserUseCase", () => {
 			);
 
 			await expect(sut.execute(credentials)).rejects.toThrow(
-				TENANT_WITHOUT_ACCESS_MESSAGE,
+				new ForbiddenError(TENANT_WITHOUT_ACCESS_MESSAGE),
 			);
 
 			expect(userRepository.markFirstLogin).not.toHaveBeenCalled();
@@ -169,7 +171,7 @@ describe("AuthenticateUserUseCase", () => {
 		vi.mocked(userRepository.findByEmail).mockResolvedValue(null);
 
 		await expect(sut.execute(credentials)).rejects.toThrow(
-			"Credenciais inválidas",
+			new UnauthorizedError("Credenciais inválidas"),
 		);
 
 		expect(hashProvider.compareHash).not.toHaveBeenCalled();
@@ -184,7 +186,7 @@ describe("AuthenticateUserUseCase", () => {
 		);
 
 		await expect(sut.execute(credentials)).rejects.toThrow(
-			"Credenciais inválidas",
+			new UnauthorizedError("Credenciais inválidas"),
 		);
 
 		expect(userRepository.markFirstLogin).not.toHaveBeenCalled();

@@ -1,4 +1,5 @@
 import { USER_ROLES, User } from "@/entities/User";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IHashProvider } from "@/providers/IHashProvider";
 import type { ITenantsRepository } from "@/repositories/ITenantsRepository";
 import type { IUsersRepository } from "@/repositories/IUsersRepository";
@@ -14,7 +15,7 @@ export class CreateUserUseCase {
 	// Única rota em que o negócio vem do corpo: é restrita a PLATFORM_ADMIN em routes.ts.
 	async execute(data: ICreateUserRequestDTO) {
 		if (!USER_ROLES.includes(data.role)) {
-			throw new Error("Papel de usuário inválido");
+			throw new ValidationError("Papel de usuário inválido");
 		}
 
 		const tenantId = data.tenantId?.trim();
@@ -23,12 +24,12 @@ export class CreateUserUseCase {
 			: null;
 
 		if (!tenant) {
-			throw new Error("Negócio não encontrado");
+			throw new ValidationError("Negócio não encontrado");
 		}
 
 		const userAlreadyExists = await this.userRepository.findByEmail(data.email);
 		if (userAlreadyExists) {
-			throw new Error("O usuário já existe");
+			throw new ValidationError("O usuário já existe");
 		}
 
 		const hashedPassword = await this.hashProvider.generateHash(data.password);
