@@ -1,9 +1,8 @@
 import type { Context } from "aws-lambda";
 import serverless from "serverless-http";
-import { logger } from "@/providers/implementations/PinoLogger";
+import { loggerProvider } from "@/providers/loggerProvider";
+import { runDailyRoutineUseCase } from "@/useCases/RunDailyRoutine";
 import { app } from "./app";
-import { connection } from "./database/connection";
-import { runDailyRoutine } from "./jobs/dailyRoutine";
 import { isDailyRoutineEvent } from "./lambda/isDailyRoutineEvent";
 
 const serverlessHandler = serverless(app);
@@ -17,12 +16,11 @@ export async function handler(
 
 	if (isDailyRoutineEvent(event)) {
 		try {
-			await runDailyRoutine(connection);
+			await runDailyRoutineUseCase.execute();
 
-			logger.info(
-				{ event: "daily-routine" },
-				"Rotina diaria executada com sucesso",
-			);
+			loggerProvider.info("Rotina diaria executada com sucesso", {
+				event: "daily-routine",
+			});
 
 			return {
 				statusCode: 200,
@@ -31,10 +29,10 @@ export async function handler(
 				}),
 			};
 		} catch (error) {
-			logger.error(
-				{ err: error, event: "daily-routine" },
-				"Falha na rotina diaria",
-			);
+			loggerProvider.error("Falha na rotina diaria", {
+				err: error,
+				event: "daily-routine",
+			});
 
 			throw error;
 		}

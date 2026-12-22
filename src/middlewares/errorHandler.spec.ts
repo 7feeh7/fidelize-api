@@ -11,22 +11,23 @@ import { ForbiddenError } from "@/errors/ForbiddenError";
 import { NotFoundError } from "@/errors/NotFoundError";
 import { UnauthorizedError } from "@/errors/UnauthorizedError";
 import { ValidationError } from "@/errors/ValidationError";
-import { logger } from "@/providers/implementations/PinoLogger";
 import {
-	errorHandler,
+	createErrorHandler,
 	INTERNAL_ERROR_MESSAGE,
 	INVALID_REQUEST_MESSAGE,
 } from "./errorHandler";
 
 class UnmappedError extends AppError {}
 
-describe("errorHandler", () => {
+describe("createErrorHandler", () => {
+	const loggerProvider = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+	const errorHandler = createErrorHandler(loggerProvider);
 	const handler = vi.fn<(request: Request) => Promise<void>>();
 	let server: Server;
 	let baseUrl: string;
 
 	beforeEach(async () => {
-		vi.spyOn(logger, "error").mockImplementation(() => undefined);
+		loggerProvider.error.mockReset();
 		handler.mockReset();
 
 		const app = express();
@@ -41,7 +42,6 @@ describe("errorHandler", () => {
 	});
 
 	afterEach(async () => {
-		vi.restoreAllMocks();
 		await new Promise((resolve) => server.close(resolve));
 	});
 
@@ -66,7 +66,7 @@ describe("errorHandler", () => {
 		const response = await post();
 
 		expect(response).toEqual({ status, body: { message: error.message } });
-		expect(logger.error).not.toHaveBeenCalled();
+		expect(loggerProvider.error).not.toHaveBeenCalled();
 	});
 
 	it.each([
@@ -86,9 +86,9 @@ describe("errorHandler", () => {
 			status: 500,
 			body: { message: INTERNAL_ERROR_MESSAGE },
 		});
-		expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+		expect(loggerProvider.error).toHaveBeenCalledExactlyOnceWith(
+			"Erro nao tratado na requisicao",
 			{ err: error, method: "POST", path: "/" },
-			expect.any(String),
 		);
 	});
 
@@ -100,7 +100,7 @@ describe("errorHandler", () => {
 			body: { message: INVALID_REQUEST_MESSAGE },
 		});
 		expect(handler).not.toHaveBeenCalled();
-		expect(logger.error).not.toHaveBeenCalled();
+		expect(loggerProvider.error).not.toHaveBeenCalled();
 	});
 
 	it("preserva o status 413 quando o corpo excede o limite", async () => {

@@ -4,7 +4,7 @@ import { ForbiddenError } from "@/errors/ForbiddenError";
 import { NotFoundError } from "@/errors/NotFoundError";
 import { UnauthorizedError } from "@/errors/UnauthorizedError";
 import { ValidationError } from "@/errors/ValidationError";
-import { logger } from "@/providers/implementations/PinoLogger";
+import type { ILoggerProvider } from "@/providers/ILoggerProvider";
 
 export const INTERNAL_ERROR_MESSAGE = "Erro interno do servidor";
 export const INVALID_REQUEST_MESSAGE = "Requisição inválida";
@@ -51,30 +51,33 @@ function resolveHttpError(error: unknown): HttpErrorBody | undefined {
 	return status ? { status, message: INVALID_REQUEST_MESSAGE } : undefined;
 }
 
-export function errorHandler(
-	error: unknown,
-	request: Request,
-	response: Response,
-	next: NextFunction,
-): void {
-	const httpError = resolveHttpError(error);
+export function createErrorHandler(loggerProvider: ILoggerProvider) {
+	return (
+		error: unknown,
+		request: Request,
+		response: Response,
+		next: NextFunction,
+	): void => {
+		const httpError = resolveHttpError(error);
 
-	if (!httpError) {
-		logger.error(
-			{ err: error, method: request.method, path: request.path },
-			"Erro nao tratado na requisicao",
-		);
-	}
+		if (!httpError) {
+			loggerProvider.error("Erro nao tratado na requisicao", {
+				err: error,
+				method: request.method,
+				path: request.path,
+			});
+		}
 
-	if (response.headersSent) {
-		next(error);
-		return;
-	}
+		if (response.headersSent) {
+			next(error);
+			return;
+		}
 
-	const { status, message } = httpError ?? {
-		status: 500,
-		message: INTERNAL_ERROR_MESSAGE,
+		const { status, message } = httpError ?? {
+			status: 500,
+			message: INTERNAL_ERROR_MESSAGE,
+		};
+
+		response.status(status).json({ message });
 	};
-
-	response.status(status).json({ message });
 }

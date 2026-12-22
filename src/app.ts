@@ -1,9 +1,8 @@
 import cors from "cors";
 import express from "express";
 import { env } from "./config/env";
+import { errorHandler, httpLogger } from "./middlewares";
 import { ensureRequestBody } from "./middlewares/ensureRequestBody";
-import { errorHandler } from "./middlewares/errorHandler";
-import { httpLogger } from "./middlewares/httpLogger";
 import { router } from "./routes";
 
 const app = express();

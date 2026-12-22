@@ -3,6 +3,7 @@ import type { SignOptions } from "jsonwebtoken";
 type EnvSource = Record<string, string | undefined>;
 
 export interface Env {
+	NODE_ENV: string;
 	PORT: string;
 	CORS_ORIGIN: string;
 	LOG_LEVEL: string;
@@ -56,6 +57,7 @@ export function loadEnv(source: EnvSource): Env {
 	assertRequiredVariables(source);
 
 	return {
+		NODE_ENV: withDefault(source.NODE_ENV, "production"),
 		PORT: withDefault(source.PORT, "3333"),
 		CORS_ORIGIN: withDefault(source.CORS_ORIGIN, "http://localhost:5173"),
 		LOG_LEVEL: withDefault(source.LOG_LEVEL, "info"),

@@ -1,7 +1,7 @@
-import { logger } from "@/providers/implementations/PinoLogger";
+import { loggerProvider } from "@/providers/loggerProvider";
 import { app } from "./app";
 import { env } from "./config/env";
 
 app.listen(env.PORT, () => {
-	logger.info(`Server running on port: ${env.PORT}`);
+	loggerProvider.info(`Server running on port: ${env.PORT}`);
 });

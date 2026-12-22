@@ -11,6 +11,7 @@ const requiredVariables = {
 };
 
 const defaultValues = {
+	NODE_ENV: "production",
 	PORT: "3333",
 	CORS_ORIGIN: "http://localhost:5173",
 	LOG_LEVEL: "info",
@@ -57,6 +58,7 @@ describe("loadEnv", () => {
 	it("aplica os padrões quando as opcionais estão vazias", () => {
 		const source = {
 			...requiredVariables,
+			NODE_ENV: "",
 			PORT: "",
 			CORS_ORIGIN: "",
 			LOG_LEVEL: "",
@@ -70,6 +72,7 @@ describe("loadEnv", () => {
 
 	it("usa os valores informados nas opcionais", () => {
 		const informedValues = {
+			NODE_ENV: "development",
 			PORT: "3000",
 			CORS_ORIGIN: "https://app.exemplo.com",
 			LOG_LEVEL: "debug",
