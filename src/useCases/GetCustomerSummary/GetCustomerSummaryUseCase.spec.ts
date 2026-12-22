@@ -51,6 +51,7 @@ describe("GetCustomerSummaryUseCase", () => {
 			listAvailableExpiringWithinDays: vi.fn(),
 			findSoonestExpiringAvailable: vi.fn(),
 			update: vi.fn(),
+			markAsUsedIfAvailable: vi.fn(),
 		};
 		sut = new GetCustomerSummaryUseCase(
 			customersRepository,

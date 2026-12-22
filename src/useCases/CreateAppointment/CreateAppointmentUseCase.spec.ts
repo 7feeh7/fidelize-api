@@ -130,6 +130,7 @@ describe("CreateAppointmentUseCase", () => {
 			expireAvailablePastDue: vi.fn(),
 			listByCustomerId: vi.fn(),
 			update: vi.fn(),
+			markAsUsedIfAvailable: vi.fn().mockResolvedValue(true),
 		};
 		vi.mocked(PostgresCustomerRewardsRepository).mockImplementation(
 			function () {
@@ -184,6 +185,7 @@ describe("CreateAppointmentUseCase", () => {
 			expireAvailablePastDue: vi.fn(),
 			listByCustomerId: vi.fn(),
 			update: vi.fn(),
+			markAsUsedIfAvailable: vi.fn().mockResolvedValue(true),
 		};
 		grantCustomerRewardsService = {
 			grantVisitCount: vi.fn().mockResolvedValue([]),
@@ -367,7 +369,67 @@ describe("CreateAppointmentUseCase", () => {
 		const [, appointment] =
 			vi.mocked(trxAppointmentsRepository.saveWithItems).mock.calls[0] ?? [];
 		expect(appointment?.discountAmount).toBe(9);
-		expect(trxCustomerRewardsRepository.update).toHaveBeenCalledTimes(1);
+		expect(
+			trxCustomerRewardsRepository.markAsUsedIfAvailable,
+		).toHaveBeenCalledWith(
+			TENANT_ID,
+			expect.objectContaining({
+				id: "reward-id",
+				status: "USED",
+				appointmentId: appointment?.id,
+			}),
+		);
+	});
+
+	it("lança erro quando o benefício já foi consumido por outra requisição", async () => {
+		vi.mocked(customersRepository.findActiveById).mockResolvedValue(
+			activeCustomer,
+		);
+		vi.mocked(usersRepository.findById).mockResolvedValue(loggedUser);
+		vi.mocked(servicesRepository.findActiveById).mockResolvedValue(
+			activeService,
+		);
+		vi.mocked(customerRewardsRepository.findDetailById).mockResolvedValue({
+			reward: new CustomerReward(
+				{
+					customerId: "customer-id",
+					loyaltyRuleId: "rule-id",
+					referralId: null,
+					appointmentId: null,
+					grantYear: null,
+					status: "AVAILABLE",
+					grantedAt: new Date("2026-10-01T12:00:00.000Z"),
+					expiresAt: new Date("2026-12-01T12:00:00.000Z"),
+					usedAt: null,
+				},
+				"reward-id",
+			),
+			ruleName: "Boas-vindas",
+			triggerType: "FIRST_VISIT",
+			visitCount: null,
+			rewardType: "PERCENT_DISCOUNT",
+			rewardValue: 10,
+			freeServiceId: null,
+			freeServiceName: null,
+			validDays: 30,
+		});
+
+		vi.mocked(
+			trxCustomerRewardsRepository.markAsUsedIfAvailable,
+		).mockResolvedValue(false);
+
+		await expect(
+			sut.execute(TENANT_ID, {
+				customerId: "customer-id",
+				appointmentDate: "2026-10-17T14:30:00.000Z",
+				loggedUserId: "user-id",
+				customerRewardId: "reward-id",
+				discountAmount: 9,
+				items: [{ serviceId: "service-id", price: 90 }],
+			}),
+		).rejects.toThrow("O benefício não está disponível para uso");
+
+		expect(grantCustomerRewardsService.grantVisitCount).not.toHaveBeenCalled();
 	});
 
 	it("lança erro quando o cliente não está ativo", async () => {

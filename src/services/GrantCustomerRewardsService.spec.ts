@@ -54,6 +54,7 @@ describe("GrantCustomerRewardsService", () => {
 			expireAvailablePastDue: vi.fn(),
 			listByCustomerId: vi.fn(),
 			update: vi.fn(),
+			markAsUsedIfAvailable: vi.fn(),
 		};
 		sut = new GrantCustomerRewardsService(
 			loyaltyRulesRepository,

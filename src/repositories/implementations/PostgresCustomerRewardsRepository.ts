@@ -278,4 +278,20 @@ export class PostgresCustomerRewardsRepository
 				updated_at: this.connection.fn.now(),
 			});
 	}
+
+	async markAsUsedIfAvailable(
+		tenantId: string,
+		reward: CustomerReward,
+	): Promise<boolean> {
+		const affectedRows = await this.connection("customer_rewards")
+			.where({ tenant_id: tenantId, id: reward.id, status: "AVAILABLE" })
+			.update({
+				status: "USED",
+				appointment_id: reward.appointmentId,
+				used_at: reward.usedAt,
+				updated_at: this.connection.fn.now(),
+			});
+
+		return affectedRows === 1;
+	}
 }
