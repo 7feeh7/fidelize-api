@@ -1,4 +1,5 @@
 import { isAutomaticMessageTemplateType } from "@/entities/MessageTemplate";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessageTemplatesRepository } from "@/repositories/IMessageTemplatesRepository";
 import type { ISetMessageTemplateActiveRequestDTO } from "./SetMessageTemplateActiveDTO";
 
@@ -12,7 +13,7 @@ export class SetMessageTemplateActiveUseCase {
 		data: ISetMessageTemplateActiveRequestDTO,
 	): Promise<void> {
 		if (typeof data.active !== "boolean") {
-			throw new Error("Status inválido");
+			throw new ValidationError("Status inválido");
 		}
 
 		const existing = await this.messageTemplatesRepository.findById(
@@ -21,7 +22,7 @@ export class SetMessageTemplateActiveUseCase {
 		);
 
 		if (!existing) {
-			throw new Error("Modelo de mensagem não encontrado");
+			throw new ValidationError("Modelo de mensagem não encontrado");
 		}
 
 		if (existing.active === data.active) {

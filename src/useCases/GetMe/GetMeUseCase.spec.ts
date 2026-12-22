@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { User } from "@/entities/User";
+import { NotFoundError } from "@/errors/NotFoundError";
+import { UnauthorizedError } from "@/errors/UnauthorizedError";
 import type { ITokenProvider } from "@/providers/ITokenProvider";
 import type { IUsersRepository } from "@/repositories/IUsersRepository";
 import { GetMeUseCase } from "./GetMeUseCase";
@@ -66,7 +68,9 @@ describe("GetMeUseCase", () => {
 	});
 
 	it("lança erro quando o token não é informado", async () => {
-		await expect(sut.execute("")).rejects.toThrow("Token não informado");
+		await expect(sut.execute("")).rejects.toThrow(
+			new UnauthorizedError("Token não informado"),
+		);
 		expect(tokenProvider.verifyAccessToken).not.toHaveBeenCalled();
 	});
 
@@ -75,7 +79,7 @@ describe("GetMeUseCase", () => {
 		vi.mocked(usersRepository.findById).mockResolvedValue(null);
 
 		await expect(sut.execute("access-token")).rejects.toThrow(
-			"Usuário não encontrado",
+			new NotFoundError("Usuário não encontrado"),
 		);
 	});
 });

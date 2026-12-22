@@ -51,196 +51,196 @@ import { updateUserController } from "./useCases/UpdateUser";
 const router = Router();
 
 router.post("/login", (request, response) => {
-	authenticateUserController.handle(request, response);
+	return authenticateUserController.handle(request, response);
 });
 
 router.use(ensureAuthenticated);
 
 router.get("/me", (request, response) => {
-	getMeController.handle(request, response);
+	return getMeController.handle(request, response);
 });
 
 router.get("/indicators", (request, response) => {
-	getIndicatorsController.handle(request, response);
+	return getIndicatorsController.handle(request, response);
 });
 
 router.get("/overdue-returns", (request, response) => {
-	listOverdueReturnsController.handle(request, response);
+	return listOverdueReturnsController.handle(request, response);
 });
 
 router.post("/tenants", ensureRole("PLATFORM_ADMIN"), (request, response) => {
-	createTenantController.handle(request, response);
+	return createTenantController.handle(request, response);
 });
 
 router.post("/users", ensureRole("PLATFORM_ADMIN"), (request, response) => {
-	createUserController.handle(request, response);
+	return createUserController.handle(request, response);
 });
 
 router.get("/users", (request, response) => {
-	listUsersController.handle(request, response);
+	return listUsersController.handle(request, response);
 });
 
 router.patch("/users/:id", (request, response) => {
-	updateUserController.handle(request, response);
+	return updateUserController.handle(request, response);
 });
 
 router.get("/appointments", (request, response) => {
-	listAppointmentsController.handle(request, response);
+	return listAppointmentsController.handle(request, response);
 });
 
 router.post("/appointments", (request, response) => {
-	createAppointmentController.handle(request, response);
+	return createAppointmentController.handle(request, response);
 });
 
 router.get("/appointments/:id", (request, response) => {
-	getAppointmentController.handle(request, response);
+	return getAppointmentController.handle(request, response);
 });
 
 router.patch("/appointments/:id", (request, response) => {
-	updateAppointmentController.handle(request, response);
+	return updateAppointmentController.handle(request, response);
 });
 
 router.get("/customers", (request, response) => {
-	listCustomersController.handle(request, response);
+	return listCustomersController.handle(request, response);
 });
 
 router.get("/customers/birthdays", (request, response) => {
-	listMonthlyBirthdaysController.handle(request, response);
+	return listMonthlyBirthdaysController.handle(request, response);
 });
 
 router.post("/customers", (request, response) => {
-	createCustomerController.handle(request, response);
+	return createCustomerController.handle(request, response);
 });
 
 router.get("/customers/:customerId/summary", (request, response) => {
-	getCustomerSummaryController.handle(request, response);
+	return getCustomerSummaryController.handle(request, response);
 });
 
 router.get("/customers/:customerId/rewards", (request, response) => {
-	listCustomerRewardsController.handle(request, response);
+	return listCustomerRewardsController.handle(request, response);
 });
 
 router.get("/customers/:customerId/return-summary", (request, response) => {
-	getCustomerReturnSummaryController.handle(request, response);
+	return getCustomerReturnSummaryController.handle(request, response);
 });
 
 router.post("/customers/:customerId/rewards", (request, response) => {
-	grantManualCustomerRewardController.handle(request, response);
+	return grantManualCustomerRewardController.handle(request, response);
 });
 
 router.patch(
 	"/customers/:customerId/rewards/:rewardId/cancel",
 	(request, response) => {
-		cancelCustomerRewardController.handle(request, response);
+		return cancelCustomerRewardController.handle(request, response);
 	},
 );
 
 router.patch("/customers/:id", (request, response) => {
-	updateCustomerController.handle(request, response);
+	return updateCustomerController.handle(request, response);
 });
 
 router.delete("/customers/:id", (request, response) => {
-	deactivateCustomerController.handle(request, response);
+	return deactivateCustomerController.handle(request, response);
 });
 
 router.get("/services", (request, response) => {
-	listServicesController.handle(request, response);
+	return listServicesController.handle(request, response);
 });
 
 router.post("/services", (request, response) => {
-	createServiceController.handle(request, response);
+	return createServiceController.handle(request, response);
 });
 
 router.patch("/services/:id", (request, response) => {
-	updateServiceController.handle(request, response);
+	return updateServiceController.handle(request, response);
 });
 
 router.delete("/services/:id", (request, response) => {
-	deactivateServiceController.handle(request, response);
+	return deactivateServiceController.handle(request, response);
 });
 
 router.get("/referrals", (request, response) => {
-	listReferralsController.handle(request, response);
+	return listReferralsController.handle(request, response);
 });
 
 router.post("/referrals", (request, response) => {
-	createReferralController.handle(request, response);
+	return createReferralController.handle(request, response);
 });
 
 router.patch("/referrals/:id/cancel", (request, response) => {
-	cancelReferralController.handle(request, response);
+	return cancelReferralController.handle(request, response);
 });
 
 router.get("/loyalty-rules", (request, response) => {
-	listLoyaltyRulesController.handle(request, response);
+	return listLoyaltyRulesController.handle(request, response);
 });
 
 router.get("/loyalty-rules/:id", (request, response) => {
-	getLoyaltyRuleController.handle(request, response);
+	return getLoyaltyRuleController.handle(request, response);
 });
 
 router.post("/loyalty-rules", (request, response) => {
-	createLoyaltyRuleController.handle(request, response);
+	return createLoyaltyRuleController.handle(request, response);
 });
 
 router.patch("/loyalty-rules/:id", (request, response) => {
-	updateLoyaltyRuleController.handle(request, response);
+	return updateLoyaltyRuleController.handle(request, response);
 });
 
 router.patch("/loyalty-rules/:id/active", (request, response) => {
-	setLoyaltyRuleActiveController.handle(request, response);
+	return setLoyaltyRuleActiveController.handle(request, response);
 });
 
 router.get("/message-templates", (request, response) => {
-	listMessageTemplatesController.handle(request, response);
+	return listMessageTemplatesController.handle(request, response);
 });
 
 router.get("/message-templates/:id", (request, response) => {
-	getMessageTemplateController.handle(request, response);
+	return getMessageTemplateController.handle(request, response);
 });
 
 router.post("/message-templates", (request, response) => {
-	createMessageTemplateController.handle(request, response);
+	return createMessageTemplateController.handle(request, response);
 });
 
 router.patch("/message-templates/:id", (request, response) => {
-	updateMessageTemplateController.handle(request, response);
+	return updateMessageTemplateController.handle(request, response);
 });
 
 router.patch("/message-templates/:id/active", (request, response) => {
-	setMessageTemplateActiveController.handle(request, response);
+	return setMessageTemplateActiveController.handle(request, response);
 });
 
 router.post("/message-templates/preview", (request, response) => {
-	previewMessageTemplateController.handle(request, response);
+	return previewMessageTemplateController.handle(request, response);
 });
 
 router.get("/messages/pending-count", (request, response) => {
-	getMessagePendingCountController.handle(request, response);
+	return getMessagePendingCountController.handle(request, response);
 });
 
 router.get("/messages", (request, response) => {
-	listMessagesController.handle(request, response);
+	return listMessagesController.handle(request, response);
 });
 
 router.post("/customers/:customerId/messages", (request, response) => {
-	createCustomerMessageController.handle(request, response);
+	return createCustomerMessageController.handle(request, response);
 });
 
 router.patch("/messages/:id", (request, response) => {
-	updateMessageContentController.handle(request, response);
+	return updateMessageContentController.handle(request, response);
 });
 
 router.patch("/messages/:id/sent", (request, response) => {
-	markMessageSentController.handle(request, response);
+	return markMessageSentController.handle(request, response);
 });
 
 router.patch("/messages/:id/cancel", (request, response) => {
-	cancelMessageController.handle(request, response);
+	return cancelMessageController.handle(request, response);
 });
 
 router.get("/messages/:id/whatsapp-link", (request, response) => {
-	getMessageWhatsAppLinkController.handle(request, response);
+	return getMessageWhatsAppLinkController.handle(request, response);
 });
 
 export { router };

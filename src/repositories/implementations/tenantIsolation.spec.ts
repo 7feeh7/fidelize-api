@@ -302,6 +302,11 @@ const calls: Record<string, Record<string, RepositoryCall>> = {
 			),
 		update: (db) =>
 			new PostgresCustomerRewardsRepository(db).update(TENANT, customerReward),
+		markAsUsedIfAvailable: (db) =>
+			new PostgresCustomerRewardsRepository(db).markAsUsedIfAvailable(
+				TENANT,
+				customerReward,
+			),
 	},
 	MessageTemplates: {
 		save: (db) =>
@@ -423,6 +428,26 @@ describe("isolamento por negócio nos repositórios", () => {
 			}
 		});
 	}
+
+	it("markAsUsedIfAvailable só atualiza benefício com status AVAILABLE", async () => {
+		const { db, captured } = createCaptureKnex();
+		databases.push(db);
+
+		await new PostgresCustomerRewardsRepository(db).markAsUsedIfAvailable(
+			TENANT,
+			customerReward,
+		);
+
+		const [, whereClause] = captured[0].sql.split(" where ");
+
+		expect(captured).toHaveLength(1);
+		expect(whereClause).toMatch(/"status" = /);
+		expect(captured[0].bindings.slice(-3)).toEqual([
+			TENANT,
+			"reward-id",
+			"AVAILABLE",
+		]);
+	});
 
 	it("o helper reprova uma query sem o filtro de negócio", async () => {
 		const { db, captured } = createCaptureKnex();

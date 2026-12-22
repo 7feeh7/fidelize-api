@@ -1,4 +1,5 @@
 import { Message } from "@/entities/Message";
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { IMessagesRepository } from "@/repositories/IMessagesRepository";
 import type { IMessageTemplatesRepository } from "@/repositories/IMessageTemplatesRepository";
@@ -25,7 +26,7 @@ export class CreateCustomerMessageUseCase {
 		const customerId = data.customerId?.trim();
 
 		if (!customerId) {
-			throw new Error("Informe o cliente");
+			throw new ValidationError("Informe o cliente");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -34,7 +35,7 @@ export class CreateCustomerMessageUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const templateId = data.templateId?.trim();
@@ -48,7 +49,7 @@ export class CreateCustomerMessageUseCase {
 			);
 
 			if (!template) {
-				throw new Error("Modelo de mensagem não encontrado");
+				throw new ValidationError("Modelo de mensagem não encontrado");
 			}
 
 			content = await this.fillMessageTemplateService.execute(
@@ -60,7 +61,7 @@ export class CreateCustomerMessageUseCase {
 		}
 
 		if (!content) {
-			throw new Error("Informe o texto ou selecione um modelo");
+			throw new ValidationError("Informe o texto ou selecione um modelo");
 		}
 
 		const scheduledFor = data.scheduledFor?.trim() || getTodayDateOnly();
@@ -87,7 +88,7 @@ export class CreateCustomerMessageUseCase {
 		);
 
 		if (!listItem) {
-			throw new Error("Não foi possível carregar a mensagem criada");
+			throw new ValidationError("Não foi possível carregar a mensagem criada");
 		}
 
 		return {

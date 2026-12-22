@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { ICancelCustomerRewardRequestDTO } from "./CancelCustomerRewardDTO";
@@ -16,7 +17,7 @@ export class CancelCustomerRewardUseCase {
 		const rewardId = data.rewardId?.trim();
 
 		if (!customerId || !rewardId) {
-			throw new Error("Benefício não encontrado");
+			throw new ValidationError("Benefício não encontrado");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -25,7 +26,7 @@ export class CancelCustomerRewardUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const reward = await this.customerRewardsRepository.findById(
@@ -34,11 +35,13 @@ export class CancelCustomerRewardUseCase {
 		);
 
 		if (!reward || reward.customerId !== customerId) {
-			throw new Error("Benefício não encontrado");
+			throw new ValidationError("Benefício não encontrado");
 		}
 
 		if (reward.status !== "AVAILABLE") {
-			throw new Error("Somente benefícios disponíveis podem ser cancelados");
+			throw new ValidationError(
+				"Somente benefícios disponíveis podem ser cancelados",
+			);
 		}
 
 		reward.status = "CANCELED";

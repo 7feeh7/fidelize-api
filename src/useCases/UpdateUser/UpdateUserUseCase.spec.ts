@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { User } from "@/entities/User";
+import { ForbiddenError } from "@/errors/ForbiddenError";
+import { NotFoundError } from "@/errors/NotFoundError";
+import { UnauthorizedError } from "@/errors/UnauthorizedError";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IHashProvider } from "@/providers/IHashProvider";
 import type { ITokenProvider } from "@/providers/ITokenProvider";
 import type { IUsersRepository } from "@/repositories/IUsersRepository";
@@ -101,6 +105,35 @@ describe("UpdateUserUseCase", () => {
 		);
 	});
 
+	it("rejeita atualização sem token", async () => {
+		await expect(
+			sut.execute({
+				accessToken: " ",
+				userId: "user-id-1",
+				name: "Maria Silva",
+				email: "maria@example.com",
+			}),
+		).rejects.toThrow(new UnauthorizedError("Token não informado"));
+
+		expect(usersRepository.update).not.toHaveBeenCalled();
+	});
+
+	it("rejeita atualização quando o usuário do token não existe mais", async () => {
+		vi.mocked(tokenProvider.verifyAccessToken).mockReturnValue(TOKEN_PAYLOAD);
+		vi.mocked(usersRepository.findById).mockResolvedValue(null);
+
+		await expect(
+			sut.execute({
+				accessToken: "access-token",
+				userId: "user-id-1",
+				name: "Maria Silva",
+				email: "maria@example.com",
+			}),
+		).rejects.toThrow(new NotFoundError("Usuário não encontrado"));
+
+		expect(usersRepository.update).not.toHaveBeenCalled();
+	});
+
 	it("rejeita atualização de outro usuário", async () => {
 		vi.mocked(tokenProvider.verifyAccessToken).mockReturnValue({
 			...TOKEN_PAYLOAD,
@@ -114,7 +147,9 @@ describe("UpdateUserUseCase", () => {
 				name: "Outro Usuário",
 				email: "outro@example.com",
 			}),
-		).rejects.toThrow("Você não tem permissão para atualizar este usuário");
+		).rejects.toThrow(
+			new ForbiddenError("Você não tem permissão para atualizar este usuário"),
+		);
 
 		expect(usersRepository.findById).not.toHaveBeenCalled();
 		expect(usersRepository.update).not.toHaveBeenCalled();
@@ -144,7 +179,7 @@ describe("UpdateUserUseCase", () => {
 				name: "Maria Silva",
 				email: "joao@example.com",
 			}),
-		).rejects.toThrow("O usuário já existe");
+		).rejects.toThrow(new ValidationError("O usuário já existe"));
 
 		expect(usersRepository.update).not.toHaveBeenCalled();
 	});

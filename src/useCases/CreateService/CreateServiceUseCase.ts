@@ -1,4 +1,5 @@
 import { Service } from "@/entities/Service";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import { validateServiceInput } from "@/utils/serviceValidation";
 import type { ICreateServiceRequestDTO } from "./CreateServiceDTO";
@@ -14,7 +15,7 @@ export class CreateServiceUseCase {
 			data.name,
 		);
 		if (serviceAlreadyExists) {
-			throw new Error("O serviço já existe");
+			throw new ValidationError("O serviço já existe");
 		}
 
 		const service = new Service({

@@ -1,51 +1,24 @@
-// biome-ignore-all lint/complexity/useArrowFunction: o Vitest 5 instancia o mock com new
-import type { Knex } from "knex";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Customer } from "@/entities/Customer";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
-import { PostgresCustomersRepository } from "@/repositories/implementations/PostgresCustomersRepository";
-import { createGrantCustomerRewardsService } from "@/services/createGrantCustomerRewardsService";
+import type { GrantCustomerRewardsService } from "@/services/GrantCustomerRewardsService";
+import {
+	createFakeTransactionProvider,
+	type FakeTransactionProvider,
+} from "@/test/createFakeTransactionProvider";
 import type { CreateReferralUseCase } from "../CreateReferral/CreateReferralUseCase";
 import { CreateCustomerUseCase } from "./CreateCustomerUseCase";
-
-vi.mock("@/repositories/implementations/PostgresCustomersRepository", () => ({
-	PostgresCustomersRepository: vi.fn(),
-}));
-vi.mock("@/services/createGrantCustomerRewardsService", () => ({
-	createGrantCustomerRewardsService: vi.fn(() => ({
-		grantFirstVisit: vi.fn().mockResolvedValue([
-			{
-				id: "reward-id",
-				ruleName: "Boas-vindas",
-				rewardSummary: "10% de desconto",
-				preview: "Na primeira visita, o cliente ganha 10% de desconto",
-			},
-		]),
-	})),
-}));
 
 const TENANT_ID = "tenant-1";
 
 describe("CreateCustomerUseCase", () => {
 	let customersRepository: ICustomersRepository;
 	let createReferralUseCase: CreateReferralUseCase;
-	let connection: Knex;
-	let trxCustomersRepository: ICustomersRepository;
+	let transactionProvider: FakeTransactionProvider;
+	let grantCustomerRewardsService: GrantCustomerRewardsService;
 	let sut: CreateCustomerUseCase;
 
 	beforeEach(() => {
-		trxCustomersRepository = {
-			findByPhone: vi.fn(),
-			findActiveById: vi.fn(),
-			findActiveProfileById: vi.fn(),
-			save: vi.fn(),
-			list: vi.fn(),
-			update: vi.fn(),
-			deactivate: vi.fn(),
-		};
-		vi.mocked(PostgresCustomersRepository).mockImplementation(function () {
-			return trxCustomersRepository as never;
-		});
 		customersRepository = {
 			findByPhone: vi.fn(),
 			findActiveById: vi.fn(),
@@ -58,13 +31,22 @@ describe("CreateCustomerUseCase", () => {
 		createReferralUseCase = {
 			execute: vi.fn().mockResolvedValue({ grantedRewards: [] }),
 		} as unknown as CreateReferralUseCase;
-		connection = {
-			transaction: vi.fn(async (callback) => callback({} as Knex.Transaction)),
-		} as unknown as Knex;
+		grantCustomerRewardsService = {
+			grantFirstVisit: vi.fn().mockResolvedValue([
+				{
+					id: "reward-id",
+					ruleName: "Boas-vindas",
+					rewardSummary: "10% de desconto",
+					preview: "Na primeira visita, o cliente ganha 10% de desconto",
+				},
+			]),
+		} as unknown as GrantCustomerRewardsService;
+		transactionProvider = createFakeTransactionProvider();
 		sut = new CreateCustomerUseCase(
 			customersRepository,
 			createReferralUseCase,
-			connection,
+			grantCustomerRewardsService,
+			transactionProvider,
 		);
 	});
 
@@ -84,9 +66,9 @@ describe("CreateCustomerUseCase", () => {
 			TENANT_ID,
 			"11999998888",
 		);
-		expect(connection.transaction).toHaveBeenCalledTimes(1);
-		expect(trxCustomersRepository.save).toHaveBeenCalledTimes(1);
-		const savedCustomer = vi.mocked(trxCustomersRepository.save).mock
+		expect(transactionProvider.runInTransaction).toHaveBeenCalledTimes(1);
+		expect(customersRepository.save).toHaveBeenCalledTimes(1);
+		const savedCustomer = vi.mocked(customersRepository.save).mock
 			.calls[0]?.[1];
 		expect(savedCustomer).toBeInstanceOf(Customer);
 		expect(savedCustomer?.name).toBe("João Souza");
@@ -107,14 +89,10 @@ describe("CreateCustomerUseCase", () => {
 			referrerId: "referrer-id",
 		});
 
-		expect(createReferralUseCase.execute).toHaveBeenCalledWith(
-			TENANT_ID,
-			{
-				referrerId: "referrer-id",
-				referredId: expect.any(String),
-			},
-			expect.anything(),
-		);
+		expect(createReferralUseCase.execute).toHaveBeenCalledWith(TENANT_ID, {
+			referrerId: "referrer-id",
+			referredId: expect.any(String),
+		});
 	});
 
 	it("não concede FIRST_VISIT quando o cliente já existia no salão", async () => {
@@ -127,7 +105,7 @@ describe("CreateCustomerUseCase", () => {
 			isExistingCustomer: true,
 		});
 
-		expect(createGrantCustomerRewardsService).not.toHaveBeenCalled();
+		expect(grantCustomerRewardsService.grantFirstVisit).not.toHaveBeenCalled();
 		expect(result.grantedRewards).toEqual([]);
 	});
 
@@ -141,8 +119,8 @@ describe("CreateCustomerUseCase", () => {
 			referrerId: "referrer-id",
 		});
 
-		expect(trxCustomersRepository.save).toHaveBeenCalledTimes(1);
-		const savedCustomer = vi.mocked(trxCustomersRepository.save).mock
+		expect(customersRepository.save).toHaveBeenCalledTimes(1);
+		const savedCustomer = vi.mocked(customersRepository.save).mock
 			.calls[0]?.[1];
 		expect(savedCustomer).toBeInstanceOf(Customer);
 		expect(savedCustomer?.dateOfBirth).toBeNull();
@@ -157,7 +135,7 @@ describe("CreateCustomerUseCase", () => {
 			}),
 		).rejects.toThrow("Informe quem indicou o cliente");
 
-		expect(connection.transaction).not.toHaveBeenCalled();
+		expect(transactionProvider.runInTransaction).not.toHaveBeenCalled();
 	});
 
 	it("lança erro quando o telefone já está cadastrado", async () => {
@@ -183,7 +161,7 @@ describe("CreateCustomerUseCase", () => {
 			}),
 		).rejects.toThrow("O cliente já existe");
 
-		expect(connection.transaction).not.toHaveBeenCalled();
+		expect(transactionProvider.runInTransaction).not.toHaveBeenCalled();
 	});
 
 	it("lança erro quando a origem do lead é inválida", async () => {
@@ -196,6 +174,33 @@ describe("CreateCustomerUseCase", () => {
 		).rejects.toThrow("Origem do lead inválida");
 
 		expect(customersRepository.findByPhone).not.toHaveBeenCalled();
-		expect(connection.transaction).not.toHaveBeenCalled();
+		expect(transactionProvider.runInTransaction).not.toHaveBeenCalled();
+	});
+
+	it("grava tudo dentro da transação", async () => {
+		const activeDuringWrites: boolean[] = [];
+		vi.mocked(customersRepository.findByPhone).mockResolvedValue(null);
+		vi.mocked(customersRepository.save).mockImplementation(async () => {
+			activeDuringWrites.push(transactionProvider.isActive());
+		});
+		vi.mocked(createReferralUseCase.execute).mockImplementation(async () => {
+			activeDuringWrites.push(transactionProvider.isActive());
+			return { grantedRewards: [] };
+		});
+		vi.mocked(grantCustomerRewardsService.grantFirstVisit).mockImplementation(
+			async () => {
+				activeDuringWrites.push(transactionProvider.isActive());
+				return [];
+			},
+		);
+
+		await sut.execute(TENANT_ID, {
+			name: "Ana Lima",
+			phone: "21988887777",
+			leadSource: "INDICACAO",
+			referrerId: "referrer-id",
+		});
+
+		expect(activeDuringWrites).toEqual(Array(3).fill(true));
 	});
 });

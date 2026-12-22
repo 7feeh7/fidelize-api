@@ -8,17 +8,11 @@ export class CancelCustomerRewardController {
 	) {}
 
 	async handle(request: Request, response: Response): Promise<Response> {
-		try {
-			await this.cancelCustomerRewardUseCase.execute(request.auth.tenantId, {
-				customerId: readRouteParam(request.params.customerId, "customerId"),
-				rewardId: readRouteParam(request.params.rewardId, "rewardId"),
-			});
+		await this.cancelCustomerRewardUseCase.execute(request.auth.tenantId, {
+			customerId: readRouteParam(request.params.customerId, "customerId"),
+			rewardId: readRouteParam(request.params.rewardId, "rewardId"),
+		});
 
-			return response.status(204).send();
-		} catch (err: unknown) {
-			return response.status(400).json({
-				message: (err as Error).message || "Unexpected error",
-			});
-		}
+		return response.status(204).send();
 	}
 }

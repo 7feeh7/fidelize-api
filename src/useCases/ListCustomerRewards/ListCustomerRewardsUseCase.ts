@@ -1,4 +1,5 @@
 import { CUSTOMER_REWARD_STATUSES } from "@/entities/CustomerReward";
+import { ValidationError } from "@/errors/ValidationError";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import { mapCustomerRewardToDTO } from "@/utils/mapCustomerRewardToDTO";
@@ -18,13 +19,13 @@ export class ListCustomerRewardsUseCase {
 		data: IListCustomerRewardsRequestDTO,
 	): Promise<IListCustomerRewardsResponseDTO> {
 		if (data.status && !CUSTOMER_REWARD_STATUSES.includes(data.status)) {
-			throw new Error("Status de benefício inválido");
+			throw new ValidationError("Status de benefício inválido");
 		}
 
 		const customerId = data.customerId?.trim();
 
 		if (!customerId) {
-			throw new Error("Informe o cliente");
+			throw new ValidationError("Informe o cliente");
 		}
 
 		const customer = await this.customersRepository.findActiveById(
@@ -33,7 +34,7 @@ export class ListCustomerRewardsUseCase {
 		);
 
 		if (!customer) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const page = data.page != null && data.page > 0 ? data.page : undefined;

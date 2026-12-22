@@ -1,8 +1,12 @@
+import { NotFoundError } from "@/errors/NotFoundError";
+import {
+	TOKEN_NOT_PROVIDED_MESSAGE,
+	UnauthorizedError,
+} from "@/errors/UnauthorizedError";
 import type { ITokenProvider } from "@/providers/ITokenProvider";
 import type { IUsersRepository } from "@/repositories/IUsersRepository";
 import type { IGetMeResponseDTO } from "./GetMeDTO";
 
-const TOKEN_NOT_PROVIDED_MESSAGE = "Token não informado";
 const USER_NOT_FOUND_MESSAGE = "Usuário não encontrado";
 
 export class GetMeUseCase {
@@ -13,7 +17,7 @@ export class GetMeUseCase {
 
 	async execute(accessToken: string): Promise<IGetMeResponseDTO> {
 		if (!accessToken?.trim()) {
-			throw new Error(TOKEN_NOT_PROVIDED_MESSAGE);
+			throw new UnauthorizedError(TOKEN_NOT_PROVIDED_MESSAGE);
 		}
 
 		const payload = this.tokenProvider.verifyAccessToken(accessToken);
@@ -23,7 +27,7 @@ export class GetMeUseCase {
 		);
 
 		if (!user?.id) {
-			throw new Error(USER_NOT_FOUND_MESSAGE);
+			throw new NotFoundError(USER_NOT_FOUND_MESSAGE);
 		}
 
 		return {
@@ -33,5 +37,3 @@ export class GetMeUseCase {
 		};
 	}
 }
-
-export { TOKEN_NOT_PROVIDED_MESSAGE, USER_NOT_FOUND_MESSAGE };

@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ILoyaltyRulesRepository } from "@/repositories/ILoyaltyRulesRepository";
 import type { ISetLoyaltyRuleActiveRequestDTO } from "./SetLoyaltyRuleActiveDTO";
 
@@ -9,7 +10,7 @@ export class SetLoyaltyRuleActiveUseCase {
 		data: ISetLoyaltyRuleActiveRequestDTO,
 	): Promise<void> {
 		if (typeof data.active !== "boolean") {
-			throw new Error("Status inválido");
+			throw new ValidationError("Status inválido");
 		}
 
 		const existing = await this.loyaltyRulesRepository.findById(
@@ -18,7 +19,7 @@ export class SetLoyaltyRuleActiveUseCase {
 		);
 
 		if (!existing) {
-			throw new Error("Regra de fidelidade não encontrada");
+			throw new ValidationError("Regra de fidelidade não encontrada");
 		}
 
 		if (existing.rule.active === data.active) {

@@ -1,10 +1,11 @@
-import type { Knex } from "knex";
 import { roundMoney } from "@/utils/appointmentCalculations";
 import type { IIndicatorsRepository } from "../IIndicatorsRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
-export class PostgresIndicatorsRepository implements IIndicatorsRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresIndicatorsRepository
+	extends PostgresRepository
+	implements IIndicatorsRepository
+{
 	async getTotals(tenantId: string, startDate: string, endDate: string) {
 		const [appointmentsRow, customersRow, referralsRow] = await Promise.all([
 			this.connection("appointments")

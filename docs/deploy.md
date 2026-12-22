@@ -80,17 +80,17 @@ Nada muda:
 2. Arquivo `.env` a partir de `.env.example` (`DB_SSL` vazio ou `false` para localhost).
 3. `yarn migrate:latest` e `yarn start:dev`.
 
-A rotina diária só roda em produção via EventBridge Scheduler, que invoca a Lambda com `{ "action": "daily-routine" }` (handler em [`src/lambda.ts`](../src/lambda.ts), fora do Express). Em desenvolvimento local, dispare manualmente invocando a Lambda empacotada ou executando `runDailyRoutine` em script/teste apontando ao banco local.
+A rotina diária só roda em produção via EventBridge Scheduler, que invoca a Lambda com `{ "action": "daily-routine" }` (handler em [`src/lambda.ts`](../src/lambda.ts), fora do Express). Em desenvolvimento local, dispare manualmente invocando a Lambda empacotada ou executando `runDailyRoutineUseCase` ([`src/useCases/RunDailyRoutine`](../src/useCases/RunDailyRoutine/index.ts)) em script/teste apontando ao banco local.
 
 ## Logs (Pino)
 
-A API usa um logger singleton ([`PinoLogger`](../src/providers/implementations/PinoLogger.ts)) com saída JSON no stdout. Na Lambda, esses logs vão para o CloudWatch.
+A API usa uma instância única de logger ([`loggerProvider`](../src/providers/loggerProvider.ts)), atrás de `ILoggerProvider`, com saída JSON no stdout. Na Lambda, esses logs vão para o CloudWatch.
 
 | Contexto | Formato | Nível padrão |
 | -------- | ------- | ------------ |
 | Lambda / produção | JSON | `info` |
 | Local com `NODE_ENV=development` | `pino-pretty` (legível no terminal) | `info` |
-| Testes (`vitest`) | silenciado | `silent` (a menos que `LOG_LEVEL` esteja definido) |
+| Testes (`vitest`) | silenciado | `silent`, definido em `vitest.config.ts` (a menos que `LOG_LEVEL` esteja definido) |
 
 Variável opcional no `.env` local: `LOG_LEVEL` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent`). Na Lambda não há variável dedicada no Terraform; o padrão `info` vale.
 

@@ -1,4 +1,3 @@
-import type { Knex } from "knex";
 import { Referral, type ReferralStatus } from "@/entities/Referral";
 import type {
 	IReferralsRepository,
@@ -6,6 +5,7 @@ import type {
 	ListReferralsResult,
 	ReferralListItem,
 } from "../IReferralsRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToReferral(row: Record<string, unknown>): Referral {
 	return new Referral(
@@ -21,9 +21,10 @@ function mapRowToReferral(row: Record<string, unknown>): Referral {
 	);
 }
 
-export class PostgresReferralsRepository implements IReferralsRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresReferralsRepository
+	extends PostgresRepository
+	implements IReferralsRepository
+{
 	async save(tenantId: string, referral: Referral): Promise<void> {
 		await this.connection("referrals").insert({
 			tenant_id: tenantId,
@@ -145,10 +146,8 @@ export class PostgresReferralsRepository implements IReferralsRepository {
 		tenantId: string,
 		referredId: string,
 		convertedAt: Date,
-		trx?: Knex.Transaction,
 	): Promise<Referral[]> {
-		const executor = trx ?? this.connection;
-		const pendingRows = await executor("referrals")
+		const pendingRows = await this.connection("referrals")
 			.where({
 				tenant_id: tenantId,
 				referred_id: referredId,
@@ -160,7 +159,7 @@ export class PostgresReferralsRepository implements IReferralsRepository {
 			return [];
 		}
 
-		await executor("referrals")
+		await this.connection("referrals")
 			.where({
 				tenant_id: tenantId,
 				referred_id: referredId,

@@ -1,5 +1,8 @@
 import jwt from "jsonwebtoken";
 import { tenantHasAccess } from "@/entities/Tenant";
+import { ForbiddenError } from "@/errors/ForbiddenError";
+import { UnauthorizedError } from "@/errors/UnauthorizedError";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IHashProvider } from "@/providers/IHashProvider";
 import type { ITokenProvider } from "@/providers/ITokenProvider";
 import type { ITenantsRepository } from "@/repositories/ITenantsRepository";
@@ -27,7 +30,7 @@ export class AuthenticateUserUseCase {
 		const user = await this.userRepository.findByEmail(data.email);
 
 		if (!user) {
-			throw new Error(INVALID_CREDENTIALS_MESSAGE);
+			throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
 		}
 
 		const passwordMatches = await this.hashProvider.compareHash(
@@ -36,17 +39,17 @@ export class AuthenticateUserUseCase {
 		);
 
 		if (!passwordMatches) {
-			throw new Error(INVALID_CREDENTIALS_MESSAGE);
+			throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
 		}
 
 		if (!user.id) {
-			throw new Error(INVALID_CREDENTIALS_MESSAGE);
+			throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
 		}
 
 		const tenant = await this.tenantsRepository.findById(user.tenantId);
 
 		if (!tenant || !tenantHasAccess(tenant.status)) {
-			throw new Error(TENANT_WITHOUT_ACCESS_MESSAGE);
+			throw new ForbiddenError(TENANT_WITHOUT_ACCESS_MESSAGE);
 		}
 
 		if (!user.firstLoginAt) {
@@ -70,7 +73,7 @@ export class AuthenticateUserUseCase {
 			typeof decoded.exp !== "number" ||
 			typeof decoded.iat !== "number"
 		) {
-			throw new Error("Token inválido");
+			throw new ValidationError("Token inválido");
 		}
 		const expires_in = decoded.exp - decoded.iat;
 

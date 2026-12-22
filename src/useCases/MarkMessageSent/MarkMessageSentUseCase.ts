@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessagesRepository } from "@/repositories/IMessagesRepository";
 import type { IUsersRepository } from "@/repositories/IUsersRepository";
 import { mapMessageToDTO } from "@/utils/mapMessageToDTO";
@@ -20,27 +21,27 @@ export class MarkMessageSentUseCase {
 		const loggedUserId = data.loggedUserId?.trim();
 
 		if (!id) {
-			throw new Error("Informe a mensagem");
+			throw new ValidationError("Informe a mensagem");
 		}
 
 		if (!loggedUserId) {
-			throw new Error("Informe o usuário logado");
+			throw new ValidationError("Informe o usuário logado");
 		}
 
 		const user = await this.usersRepository.findById(tenantId, loggedUserId);
 
 		if (!user) {
-			throw new Error("Usuário não encontrado");
+			throw new ValidationError("Usuário não encontrado");
 		}
 
 		const message = await this.messagesRepository.findById(tenantId, id);
 
 		if (!message) {
-			throw new Error("Mensagem não encontrada");
+			throw new ValidationError("Mensagem não encontrada");
 		}
 
 		if (message.status !== "PENDING") {
-			throw new Error(
+			throw new ValidationError(
 				"Somente mensagens pendentes podem ser marcadas como enviadas",
 			);
 		}
@@ -54,7 +55,9 @@ export class MarkMessageSentUseCase {
 		);
 
 		if (!listItem) {
-			throw new Error("Não foi possível carregar a mensagem atualizada");
+			throw new ValidationError(
+				"Não foi possível carregar a mensagem atualizada",
+			);
 		}
 
 		return {

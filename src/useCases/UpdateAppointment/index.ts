@@ -1,9 +1,11 @@
 import { connection } from "@/database/connection";
+import { KnexTransactionProvider } from "@/providers/implementations/KnexTransactionProvider";
 import { PostgresAppointmentsRepository } from "@/repositories/implementations/PostgresAppointmentsRepository";
 import { PostgresCustomerRewardsRepository } from "@/repositories/implementations/PostgresCustomerRewardsRepository";
 import { PostgresCustomersRepository } from "@/repositories/implementations/PostgresCustomersRepository";
 import { PostgresServicesRepository } from "@/repositories/implementations/PostgresServicesRepository";
 import { PostgresUsersRepository } from "@/repositories/implementations/PostgresUsersRepository";
+import { CustomerRewardUsageService } from "@/services/CustomerRewardUsageService";
 import { UpdateAppointmentController } from "./UpdateAppointmentController";
 import { UpdateAppointmentUseCase } from "./UpdateAppointmentUseCase";
 
@@ -23,7 +25,8 @@ const updateAppointmentUseCase = new UpdateAppointmentUseCase(
 	postgresServicesRepository,
 	postgresUsersRepository,
 	postgresCustomerRewardsRepository,
-	connection,
+	new CustomerRewardUsageService(),
+	new KnexTransactionProvider(connection),
 );
 const updateAppointmentController = new UpdateAppointmentController(
 	updateAppointmentUseCase,

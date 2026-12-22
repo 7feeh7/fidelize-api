@@ -1,5 +1,6 @@
 import { MESSAGE_STATUSES } from "@/entities/Message";
 import { MESSAGE_TEMPLATE_TYPES } from "@/entities/MessageTemplate";
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessagesRepository } from "@/repositories/IMessagesRepository";
 import { getTodayDateOnly } from "@/utils/getTodayDateOnly";
 import { mapMessageToDTO } from "@/utils/mapMessageToDTO";
@@ -16,11 +17,11 @@ export class ListMessagesUseCase {
 		data: IListMessagesRequestDTO,
 	): Promise<IListMessagesResponseDTO> {
 		if (data.status && !MESSAGE_STATUSES.includes(data.status)) {
-			throw new Error("Status de mensagem inválido");
+			throw new ValidationError("Status de mensagem inválido");
 		}
 
 		if (data.type && !MESSAGE_TEMPLATE_TYPES.includes(data.type)) {
-			throw new Error("Tipo de mensagem inválido");
+			throw new ValidationError("Tipo de mensagem inválido");
 		}
 
 		const today = getTodayDateOnly();

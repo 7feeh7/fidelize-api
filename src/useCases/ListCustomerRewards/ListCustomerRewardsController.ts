@@ -16,30 +16,24 @@ export class ListCustomerRewardsController {
 	constructor(private listCustomerRewardsUseCase: ListCustomerRewardsUseCase) {}
 
 	async handle(request: Request, response: Response): Promise<Response> {
-		try {
-			const status = request.query.status as CustomerRewardStatus | undefined;
+		const status = request.query.status as CustomerRewardStatus | undefined;
 
-			const result = await this.listCustomerRewardsUseCase.execute(
-				request.auth.tenantId,
-				{
-					customerId: readRouteParam(request.params.customerId, "customerId"),
-					status,
-					page:
-						typeof request.query.page === "string"
-							? parsePositiveInt(request.query.page, 1)
-							: undefined,
-					perPage:
-						typeof request.query.perPage === "string"
-							? parsePositiveInt(request.query.perPage, 10)
-							: undefined,
-				},
-			);
+		const result = await this.listCustomerRewardsUseCase.execute(
+			request.auth.tenantId,
+			{
+				customerId: readRouteParam(request.params.customerId, "customerId"),
+				status,
+				page:
+					typeof request.query.page === "string"
+						? parsePositiveInt(request.query.page, 1)
+						: undefined,
+				perPage:
+					typeof request.query.perPage === "string"
+						? parsePositiveInt(request.query.perPage, 10)
+						: undefined,
+			},
+		);
 
-			return response.json(result);
-		} catch (err: unknown) {
-			return response.status(400).json({
-				message: (err as Error).message || "Unexpected error",
-			});
-		}
+		return response.json(result);
 	}
 }

@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { ILoyaltyRulesRepository } from "@/repositories/ILoyaltyRulesRepository";
 import { mapLoyaltyRuleToDTO } from "@/utils/mapLoyaltyRuleToDTO";
 import type {
@@ -18,7 +19,7 @@ export class GetLoyaltyRuleUseCase {
 		);
 
 		if (!record) {
-			throw new Error("Regra de fidelidade não encontrada");
+			throw new ValidationError("Regra de fidelidade não encontrada");
 		}
 
 		return mapLoyaltyRuleToDTO(record);

@@ -4,6 +4,7 @@ import type {
 	ILoyaltyRulesRepository,
 	LoyaltyRuleRecord,
 } from "../ILoyaltyRulesRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToLoyaltyRule(row: Record<string, unknown>): LoyaltyRule {
 	return new LoyaltyRule(
@@ -39,9 +40,10 @@ function baseQuery(connection: Knex, tenantId: string) {
 		);
 }
 
-export class PostgresLoyaltyRulesRepository implements ILoyaltyRulesRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresLoyaltyRulesRepository
+	extends PostgresRepository
+	implements ILoyaltyRulesRepository
+{
 	async save(tenantId: string, rule: LoyaltyRule): Promise<void> {
 		await this.connection("loyalty_rules").insert({
 			tenant_id: tenantId,

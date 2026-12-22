@@ -7,6 +7,7 @@ import type {
 	MessageListFilters,
 	MessageListItem,
 } from "../IMessagesRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToMessage(row: Record<string, unknown>): Message {
 	return new Message(
@@ -69,9 +70,10 @@ function applyListFilters(
 	return query;
 }
 
-export class PostgresMessagesRepository implements IMessagesRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresMessagesRepository
+	extends PostgresRepository
+	implements IMessagesRepository
+{
 	private listJoinQuery(tenantId: string) {
 		return this.connection("messages as m")
 			.join("customers as c", "m.customer_id", "c.id")

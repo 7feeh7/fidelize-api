@@ -1,9 +1,11 @@
-import type { Knex } from "knex";
 import { Customer, LEAD_SOURCES } from "@/entities/Customer";
+import { ValidationError } from "@/errors/ValidationError";
+import type { ITransactionProvider } from "@/providers/ITransactionProvider";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
-import { PostgresCustomersRepository } from "@/repositories/implementations/PostgresCustomersRepository";
-import { createGrantCustomerRewardsService } from "@/services/createGrantCustomerRewardsService";
-import type { GrantedRewardDTO } from "@/services/GrantCustomerRewardsService";
+import type {
+	GrantCustomerRewardsService,
+	GrantedRewardDTO,
+} from "@/services/GrantCustomerRewardsService";
 import type { CreateReferralUseCase } from "../CreateReferral/CreateReferralUseCase";
 import type { ICreateCustomerRequestDTO } from "./CreateCustomerDTO";
 
@@ -15,7 +17,8 @@ export class CreateCustomerUseCase {
 	constructor(
 		private customersRepository: ICustomersRepository,
 		private createReferralUseCase: CreateReferralUseCase,
-		private connection: Knex,
+		private grantCustomerRewardsService: GrantCustomerRewardsService,
+		private transactionProvider: ITransactionProvider,
 	) {}
 
 	async execute(
@@ -23,11 +26,11 @@ export class CreateCustomerUseCase {
 		data: ICreateCustomerRequestDTO,
 	): Promise<ICreateCustomerResponseDTO> {
 		if (!LEAD_SOURCES.includes(data.leadSource)) {
-			throw new Error("Origem do lead inválida");
+			throw new ValidationError("Origem do lead inválida");
 		}
 
 		if (data.leadSource === "INDICACAO" && !data.referrerId?.trim()) {
-			throw new Error("Informe quem indicou o cliente");
+			throw new ValidationError("Informe quem indicou o cliente");
 		}
 
 		const customerAlreadyExists = await this.customersRepository.findByPhone(
@@ -35,7 +38,7 @@ export class CreateCustomerUseCase {
 			data.phone,
 		);
 		if (customerAlreadyExists) {
-			throw new Error("O cliente já existe");
+			throw new ValidationError("O cliente já existe");
 		}
 
 		const customer = new Customer({
@@ -47,9 +50,8 @@ export class CreateCustomerUseCase {
 
 		const grantedRewards: GrantedRewardDTO[] = [];
 
-		await this.connection.transaction(async (trx) => {
-			const customersRepository = new PostgresCustomersRepository(trx);
-			await customersRepository.save(tenantId, customer);
+		await this.transactionProvider.runInTransaction(async () => {
+			await this.customersRepository.save(tenantId, customer);
 
 			if (data.leadSource === "INDICACAO" && data.referrerId?.trim()) {
 				const referralResult = await this.createReferralUseCase.execute(
@@ -58,15 +60,13 @@ export class CreateCustomerUseCase {
 						referrerId: data.referrerId.trim(),
 						referredId: customer.id as string,
 					},
-					trx,
 				);
 				grantedRewards.push(...referralResult.grantedRewards);
 			}
 
 			if (!data.isExistingCustomer) {
-				const grantService = createGrantCustomerRewardsService(trx);
 				grantedRewards.push(
-					...(await grantService.grantFirstVisit(
+					...(await this.grantCustomerRewardsService.grantFirstVisit(
 						tenantId,
 						customer.id as string,
 					)),

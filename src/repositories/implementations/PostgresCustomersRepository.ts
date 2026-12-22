@@ -1,4 +1,3 @@
-import type { Knex } from "knex";
 import { Customer, type LeadSource } from "@/entities/Customer";
 import { normalizeDateOnly } from "@/utils/dateOnly";
 import type {
@@ -7,6 +6,7 @@ import type {
 	ListCustomersParams,
 	ListCustomersResult,
 } from "../ICustomersRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToCustomer(row: Record<string, unknown>): Customer {
 	return new Customer(
@@ -21,9 +21,10 @@ function mapRowToCustomer(row: Record<string, unknown>): Customer {
 	);
 }
 
-export class PostgresCustomersRepository implements ICustomersRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresCustomersRepository
+	extends PostgresRepository
+	implements ICustomersRepository
+{
 	async save(tenantId: string, customer: Customer): Promise<void> {
 		await this.connection("customers").insert({
 			tenant_id: tenantId,

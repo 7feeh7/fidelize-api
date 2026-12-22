@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IMessagesRepository } from "@/repositories/IMessagesRepository";
 import { mapMessageToDTO } from "@/utils/mapMessageToDTO";
 import type {
@@ -16,21 +17,23 @@ export class UpdateMessageContentUseCase {
 		const content = data.content?.trim();
 
 		if (!id) {
-			throw new Error("Informe a mensagem");
+			throw new ValidationError("Informe a mensagem");
 		}
 
 		if (!content) {
-			throw new Error("Conteúdo obrigatório");
+			throw new ValidationError("Conteúdo obrigatório");
 		}
 
 		const message = await this.messagesRepository.findById(tenantId, id);
 
 		if (!message) {
-			throw new Error("Mensagem não encontrada");
+			throw new ValidationError("Mensagem não encontrada");
 		}
 
 		if (message.status !== "PENDING") {
-			throw new Error("Somente mensagens pendentes podem ser editadas");
+			throw new ValidationError(
+				"Somente mensagens pendentes podem ser editadas",
+			);
 		}
 
 		await this.messagesRepository.updateContent(tenantId, id, content);
@@ -41,7 +44,9 @@ export class UpdateMessageContentUseCase {
 		);
 
 		if (!listItem) {
-			throw new Error("Não foi possível carregar a mensagem atualizada");
+			throw new ValidationError(
+				"Não foi possível carregar a mensagem atualizada",
+			);
 		}
 
 		return {

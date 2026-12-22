@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IAppointmentsRepository } from "@/repositories/IAppointmentsRepository";
 import type { ICustomerRewardsRepository } from "@/repositories/ICustomerRewardsRepository";
 import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
@@ -25,7 +26,7 @@ export class GetCustomerSummaryUseCase {
 		const normalizedCustomerId = customerId?.trim();
 
 		if (!normalizedCustomerId) {
-			throw new Error("Informe o cliente");
+			throw new ValidationError("Informe o cliente");
 		}
 
 		const profile = await this.customersRepository.findActiveProfileById(
@@ -34,7 +35,7 @@ export class GetCustomerSummaryUseCase {
 		);
 
 		if (!profile) {
-			throw new Error("Cliente não encontrado");
+			throw new ValidationError("Cliente não encontrado");
 		}
 
 		const today = getTodayDateOnly();

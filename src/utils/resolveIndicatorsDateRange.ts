@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import { normalizeDateOnly } from "./dateOnly";
 import { getTodayDateOnly } from "./getTodayDateOnly";
 
@@ -66,25 +67,29 @@ export function resolveIndicatorsDateRange(
 	const endDate = data.endDate?.trim() || defaults.endDate;
 
 	if (!isValidDateOnly(startDate) || !isValidDateOnly(endDate)) {
-		throw new Error("Informe um período válido");
+		throw new ValidationError("Informe um período válido");
 	}
 
 	if (startDate > endDate) {
-		throw new Error("A data inicial deve ser anterior ou igual à data final");
+		throw new ValidationError(
+			"A data inicial deve ser anterior ou igual à data final",
+		);
 	}
 
 	if (countMonthsInRange(startDate, endDate) > INDICATORS_MAX_MONTHS) {
-		throw new Error("O período não pode ser maior que 12 meses");
+		throw new ValidationError("O período não pode ser maior que 12 meses");
 	}
 
 	if (endDate > today) {
-		throw new Error("A data final não pode ser futura");
+		throw new ValidationError("A data final não pode ser futura");
 	}
 
 	const earliest = getEarliestIndicatorsDate(today);
 
 	if (startDate < earliest) {
-		throw new Error("O período deve estar dentro dos últimos 12 meses");
+		throw new ValidationError(
+			"O período deve estar dentro dos últimos 12 meses",
+		);
 	}
 
 	return { startDate, endDate };

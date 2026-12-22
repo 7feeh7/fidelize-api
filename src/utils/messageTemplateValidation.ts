@@ -2,6 +2,7 @@ import {
 	MESSAGE_TEMPLATE_TYPES,
 	type MessageTemplateType,
 } from "@/entities/MessageTemplate";
+import { ValidationError } from "@/errors/ValidationError";
 
 export interface MessageTemplateInput {
 	name: string;
@@ -12,20 +13,20 @@ export interface MessageTemplateInput {
 export function validateMessageTemplateInput(data: MessageTemplateInput): void {
 	const name = data.name?.trim();
 	if (!name) {
-		throw new Error("Nome obrigatório");
+		throw new ValidationError("Nome obrigatório");
 	}
 
 	if (name.length > 100) {
-		throw new Error("Nome inválido");
+		throw new ValidationError("Nome inválido");
 	}
 
 	if (!(MESSAGE_TEMPLATE_TYPES as readonly string[]).includes(data.type)) {
-		throw new Error("Tipo inválido");
+		throw new ValidationError("Tipo inválido");
 	}
 
 	const content = data.content?.trim();
 	if (!content) {
-		throw new Error("Conteúdo obrigatório");
+		throw new ValidationError("Conteúdo obrigatório");
 	}
 }
 

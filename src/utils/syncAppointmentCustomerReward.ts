@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type {
 	CustomerRewardListItem,
 	ICustomerRewardsRepository,
@@ -33,9 +34,14 @@ export async function syncAppointmentCustomerReward(params: {
 			params.appointmentId,
 			params.now,
 		);
-		await params.customerRewardsRepository.update(
-			params.tenantId,
-			params.nextReward.reward,
-		);
+		const consumed =
+			await params.customerRewardsRepository.markAsUsedIfAvailable(
+				params.tenantId,
+				params.nextReward.reward,
+			);
+
+		if (!consumed) {
+			throw new ValidationError("O benefício não está disponível para uso");
+		}
 	}
 }

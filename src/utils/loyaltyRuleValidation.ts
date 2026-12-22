@@ -4,6 +4,7 @@ import {
 	type LoyaltyRewardType,
 	type LoyaltyTriggerType,
 } from "@/entities/LoyaltyRule";
+import { ValidationError } from "@/errors/ValidationError";
 
 export interface LoyaltyRuleInput {
 	name: string;
@@ -31,19 +32,19 @@ export function validateLoyaltyRuleInput(data: LoyaltyRuleInput): void {
 	const name = data.name?.trim();
 
 	if (!name) {
-		throw new Error("Nome é obrigatório");
+		throw new ValidationError("Nome é obrigatório");
 	}
 
 	if (name.length > 100) {
-		throw new Error("Nome inválido");
+		throw new ValidationError("Nome inválido");
 	}
 
 	if (!LOYALTY_TRIGGER_TYPES.includes(data.triggerType)) {
-		throw new Error("Gatilho inválido");
+		throw new ValidationError("Gatilho inválido");
 	}
 
 	if (!LOYALTY_REWARD_TYPES.includes(data.rewardType)) {
-		throw new Error("Recompensa inválida");
+		throw new ValidationError("Recompensa inválida");
 	}
 
 	if (data.triggerType === "VISIT_COUNT") {
@@ -52,7 +53,7 @@ export function validateLoyaltyRuleInput(data: LoyaltyRuleInput): void {
 			!Number.isInteger(data.visitCount) ||
 			data.visitCount < 2
 		) {
-			throw new Error(
+			throw new ValidationError(
 				"Informe em qual visita o benefício será concedido (mínimo 2)",
 			);
 		}
@@ -64,19 +65,21 @@ export function validateLoyaltyRuleInput(data: LoyaltyRuleInput): void {
 			data.rewardValue < 0 ||
 			data.rewardValue > 100
 		) {
-			throw new Error("Informe um percentual de desconto entre 0 e 100");
+			throw new ValidationError(
+				"Informe um percentual de desconto entre 0 e 100",
+			);
 		}
 	}
 
 	if (data.rewardType === "FIXED_DISCOUNT") {
 		if (data.rewardValue == null || data.rewardValue <= 0) {
-			throw new Error("Informe um valor de desconto maior que zero");
+			throw new ValidationError("Informe um valor de desconto maior que zero");
 		}
 	}
 
 	if (data.rewardType === "FREE_SERVICE") {
 		if (!data.freeServiceId?.trim()) {
-			throw new Error("Selecione o serviço grátis");
+			throw new ValidationError("Selecione o serviço grátis");
 		}
 	}
 
@@ -84,7 +87,7 @@ export function validateLoyaltyRuleInput(data: LoyaltyRuleInput): void {
 		data.validDays != null &&
 		(!Number.isInteger(data.validDays) || data.validDays <= 0)
 	) {
-		throw new Error("Validade inválida");
+		throw new ValidationError("Validade inválida");
 	}
 }
 

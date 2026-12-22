@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type {
 	CustomerRewardListItem,
 	ICustomerRewardsRepository,
@@ -42,11 +43,11 @@ function assertRewardForAppointment(
 		reward.appointmentId === appointmentId
 	) {
 		if (reward.customerId !== customerId) {
-			throw new Error("O benefício não pertence a este cliente");
+			throw new ValidationError("O benefício não pertence a este cliente");
 		}
 
 		if (reward.expiresAt && reward.expiresAt.getTime() < now.getTime()) {
-			throw new Error("O benefício está vencido");
+			throw new ValidationError("O benefício está vencido");
 		}
 
 		return;
@@ -75,7 +76,7 @@ export async function resolveAppointmentCustomerReward(
 	);
 
 	if (!rewardItem) {
-		throw new Error("Benefício não encontrado");
+		throw new ValidationError("Benefício não encontrado");
 	}
 
 	assertRewardForAppointment(

@@ -69,4 +69,8 @@ export interface ICustomerRewardsRepository {
 		customerId: string,
 	): Promise<CustomerRewardListItem | null>;
 	update(tenantId: string, reward: CustomerReward): Promise<void>;
+	markAsUsedIfAvailable(
+		tenantId: string,
+		reward: CustomerReward,
+	): Promise<boolean>;
 }

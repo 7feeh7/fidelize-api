@@ -1,4 +1,3 @@
-import type { Knex } from "knex";
 import { Appointment } from "@/entities/Appointment";
 import type { AppointmentItem } from "@/entities/AppointmentItem";
 import type {
@@ -7,6 +6,7 @@ import type {
 	ListAppointmentsParams,
 	ListAppointmentsResult,
 } from "../IAppointmentsRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToAppointment(row: Record<string, unknown>): Appointment {
 	return new Appointment(
@@ -23,17 +23,17 @@ function mapRowToAppointment(row: Record<string, unknown>): Appointment {
 	);
 }
 
-export class PostgresAppointmentsRepository implements IAppointmentsRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresAppointmentsRepository
+	extends PostgresRepository
+	implements IAppointmentsRepository
+{
 	async saveWithItems(
 		tenantId: string,
 		appointment: Appointment,
 		items: AppointmentItem[],
-		trx?: Knex.Transaction,
 	): Promise<void> {
-		const persist = async (executor: Knex.Transaction) => {
-			await executor("appointments").insert({
+		await this.runInTransaction(async () => {
+			await this.connection("appointments").insert({
 				tenant_id: tenantId,
 				id: appointment.id,
 				customer_id: appointment.customerId,
@@ -46,7 +46,7 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 			});
 
 			if (items.length > 0) {
-				await executor("appointment_items").insert(
+				await this.connection("appointment_items").insert(
 					items.map((item) => ({
 						id: item.id,
 						tenant_id: tenantId,
@@ -57,24 +57,16 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 					})),
 				);
 			}
-		};
-
-		if (trx) {
-			await persist(trx);
-			return;
-		}
-
-		await this.connection.transaction(persist);
+		});
 	}
 
 	async updateWithItems(
 		tenantId: string,
 		appointment: Appointment,
 		items: AppointmentItem[],
-		trx?: Knex.Transaction,
 	): Promise<void> {
-		const persist = async (executor: Knex.Transaction) => {
-			await executor("appointments")
+		await this.runInTransaction(async () => {
+			await this.connection("appointments")
 				.where({ tenant_id: tenantId, id: appointment.id })
 				.update({
 					customer_id: appointment.customerId,
@@ -84,10 +76,10 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 					discount_amount: appointment.discountAmount,
 					total: appointment.total,
 					notes: appointment.notes,
-					updated_at: executor.fn.now(),
+					updated_at: this.connection.fn.now(),
 				});
 
-			const existingRows = await executor("appointment_items")
+			const existingRows = await this.connection("appointment_items")
 				.where({ tenant_id: tenantId, appointment_id: appointment.id })
 				.select("id", "service_id");
 			const existingIdByServiceId = new Map(
@@ -100,7 +92,7 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 
 				if (existingId) {
 					keptIds.push(existingId);
-					await executor("appointment_items")
+					await this.connection("appointment_items")
 						.where({ tenant_id: tenantId, id: existingId })
 						.update({
 							price: item.price,
@@ -109,7 +101,7 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 					continue;
 				}
 
-				await executor("appointment_items").insert({
+				await this.connection("appointment_items").insert({
 					tenant_id: tenantId,
 					id: item.id,
 					appointment_id: appointment.id,
@@ -119,7 +111,7 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 				});
 			}
 
-			const deleteQuery = executor("appointment_items").where({
+			const deleteQuery = this.connection("appointment_items").where({
 				tenant_id: tenantId,
 				appointment_id: appointment.id,
 			});
@@ -129,14 +121,7 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 			}
 
 			await deleteQuery.delete();
-		};
-
-		if (trx) {
-			await persist(trx);
-			return;
-		}
-
-		await this.connection.transaction(persist);
+		});
 	}
 
 	async findById(tenantId: string, id: string): Promise<Appointment | null> {
@@ -266,10 +251,8 @@ export class PostgresAppointmentsRepository implements IAppointmentsRepository {
 	async countByCustomerId(
 		tenantId: string,
 		customerId: string,
-		trx?: Knex.Transaction,
 	): Promise<number> {
-		const executor = trx ?? this.connection;
-		const row = await executor("appointments")
+		const row = await this.connection("appointments")
 			.where({ tenant_id: tenantId, customer_id: customerId })
 			.count<{ count: string }>("id as count")
 			.first();

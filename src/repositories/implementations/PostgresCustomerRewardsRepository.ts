@@ -7,6 +7,7 @@ import type {
 	CustomerRewardListItem,
 	ICustomerRewardsRepository,
 } from "../ICustomerRewardsRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 const NULL_REFERRAL_SENTINEL = "00000000-0000-0000-0000-000000000000";
 
@@ -44,10 +45,9 @@ function mapRowToCustomerReward(row: Record<string, unknown>): CustomerReward {
 }
 
 export class PostgresCustomerRewardsRepository
+	extends PostgresRepository
 	implements ICustomerRewardsRepository
 {
-	constructor(private connection: Knex) {}
-
 	async save(tenantId: string, reward: CustomerReward): Promise<void> {
 		await this.connection("customer_rewards").insert({
 			tenant_id: tenantId,
@@ -277,5 +277,21 @@ export class PostgresCustomerRewardsRepository
 				expires_at: reward.expiresAt,
 				updated_at: this.connection.fn.now(),
 			});
+	}
+
+	async markAsUsedIfAvailable(
+		tenantId: string,
+		reward: CustomerReward,
+	): Promise<boolean> {
+		const affectedRows = await this.connection("customer_rewards")
+			.where({ tenant_id: tenantId, id: reward.id, status: "AVAILABLE" })
+			.update({
+				status: "USED",
+				appointment_id: reward.appointmentId,
+				used_at: reward.usedAt,
+				updated_at: this.connection.fn.now(),
+			});
+
+		return affectedRows === 1;
 	}
 }

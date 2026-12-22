@@ -1,3 +1,4 @@
+import { ValidationError } from "@/errors/ValidationError";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import type { IDeactivateServiceRequestDTO } from "./DeactivateServiceDTO";
 
@@ -11,7 +12,7 @@ export class DeactivateServiceUseCase {
 		const service = await this.servicesRepository.findActiveById(tenantId, id);
 
 		if (!service) {
-			throw new Error("Serviço não encontrado");
+			throw new ValidationError("Serviço não encontrado");
 		}
 
 		await this.servicesRepository.deactivate(tenantId, id);

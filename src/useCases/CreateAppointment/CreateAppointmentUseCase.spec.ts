@@ -1,5 +1,3 @@
-// biome-ignore-all lint/complexity/useArrowFunction: o Vitest 5 instancia o mock com new
-import type { Knex } from "knex";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Customer } from "@/entities/Customer";
 import { CustomerReward } from "@/entities/CustomerReward";
@@ -11,27 +9,16 @@ import type { ICustomersRepository } from "@/repositories/ICustomersRepository";
 import type { IReferralsRepository } from "@/repositories/IReferralsRepository";
 import type { IServicesRepository } from "@/repositories/IServicesRepository";
 import type { IUsersRepository } from "@/repositories/IUsersRepository";
-import { PostgresAppointmentsRepository } from "@/repositories/implementations/PostgresAppointmentsRepository";
-import { PostgresCustomerRewardsRepository } from "@/repositories/implementations/PostgresCustomerRewardsRepository";
-import { PostgresReferralsRepository } from "@/repositories/implementations/PostgresReferralsRepository";
-import type { GrantCustomerRewardsService } from "@/services/GrantCustomerRewardsService";
+import { CustomerRewardUsageService } from "@/services/CustomerRewardUsageService";
+import type {
+	GrantCustomerRewardsService,
+	GrantedRewardDTO,
+} from "@/services/GrantCustomerRewardsService";
+import {
+	createFakeTransactionProvider,
+	type FakeTransactionProvider,
+} from "@/test/createFakeTransactionProvider";
 import { CreateAppointmentUseCase } from "./CreateAppointmentUseCase";
-
-vi.mock(
-	"@/repositories/implementations/PostgresAppointmentsRepository",
-	() => ({
-		PostgresAppointmentsRepository: vi.fn(),
-	}),
-);
-vi.mock("@/repositories/implementations/PostgresReferralsRepository", () => ({
-	PostgresReferralsRepository: vi.fn(),
-}));
-vi.mock(
-	"@/repositories/implementations/PostgresCustomerRewardsRepository",
-	() => ({
-		PostgresCustomerRewardsRepository: vi.fn(),
-	}),
-);
 
 const TENANT_ID = "tenant-1";
 
@@ -42,11 +29,8 @@ describe("CreateAppointmentUseCase", () => {
 	let usersRepository: IUsersRepository;
 	let referralsRepository: IReferralsRepository;
 	let customerRewardsRepository: ICustomerRewardsRepository;
-	let trxCustomerRewardsRepository: ICustomerRewardsRepository;
-	let connection: Knex;
+	let transactionProvider: FakeTransactionProvider;
 	let grantCustomerRewardsService: GrantCustomerRewardsService;
-	let trxAppointmentsRepository: IAppointmentsRepository;
-	let trxReferralsRepository: IReferralsRepository;
 	let sut: CreateAppointmentUseCase;
 
 	const activeCustomer = new Customer(
@@ -91,51 +75,9 @@ describe("CreateAppointmentUseCase", () => {
 			findById: vi.fn(),
 			findDetailById: vi.fn(),
 			list: vi.fn(),
-			countByCustomerId: vi.fn(),
-			getStatsByCustomerId: vi.fn(),
-		};
-		trxAppointmentsRepository = {
-			saveWithItems: vi.fn(),
-			updateWithItems: vi.fn(),
-			findById: vi.fn(),
-			findDetailById: vi.fn(),
-			list: vi.fn(),
 			countByCustomerId: vi.fn().mockResolvedValue(1),
 			getStatsByCustomerId: vi.fn(),
 		};
-		trxReferralsRepository = {
-			save: vi.fn(),
-			findByReferredId: vi.fn(),
-			findById: vi.fn(),
-			update: vi.fn(),
-			list: vi.fn(),
-			countByReferrerId: vi.fn(),
-			convertPendingByReferredId: vi.fn().mockResolvedValue([]),
-		};
-		vi.mocked(PostgresAppointmentsRepository).mockImplementation(function () {
-			return trxAppointmentsRepository as never;
-		});
-		vi.mocked(PostgresReferralsRepository).mockImplementation(function () {
-			return trxReferralsRepository as never;
-		});
-		trxCustomerRewardsRepository = {
-			save: vi.fn(),
-			existsByGrantKey: vi.fn(),
-			existsBirthdayGrantForYear: vi.fn(),
-			listAvailableExpiringWithinDays: vi.fn(),
-			findSoonestExpiringAvailable: vi.fn(),
-			findById: vi.fn(),
-			findDetailById: vi.fn(),
-			findUsedDetailByAppointmentId: vi.fn(),
-			expireAvailablePastDue: vi.fn(),
-			listByCustomerId: vi.fn(),
-			update: vi.fn(),
-		};
-		vi.mocked(PostgresCustomerRewardsRepository).mockImplementation(
-			function () {
-				return trxCustomerRewardsRepository as never;
-			},
-		);
 
 		customersRepository = {
 			findByPhone: vi.fn(),
@@ -170,7 +112,7 @@ describe("CreateAppointmentUseCase", () => {
 			update: vi.fn(),
 			list: vi.fn(),
 			countByReferrerId: vi.fn(),
-			convertPendingByReferredId: vi.fn(),
+			convertPendingByReferredId: vi.fn().mockResolvedValue([]),
 		};
 		customerRewardsRepository = {
 			save: vi.fn(),
@@ -184,14 +126,13 @@ describe("CreateAppointmentUseCase", () => {
 			expireAvailablePastDue: vi.fn(),
 			listByCustomerId: vi.fn(),
 			update: vi.fn(),
+			markAsUsedIfAvailable: vi.fn().mockResolvedValue(true),
 		};
 		grantCustomerRewardsService = {
 			grantVisitCount: vi.fn().mockResolvedValue([]),
 			grantForConvertedReferrals: vi.fn().mockResolvedValue([]),
 		} as unknown as GrantCustomerRewardsService;
-		connection = {
-			transaction: vi.fn(async (callback) => callback({} as Knex.Transaction)),
-		} as unknown as Knex;
+		transactionProvider = createFakeTransactionProvider();
 		sut = new CreateAppointmentUseCase(
 			appointmentsRepository,
 			customersRepository,
@@ -199,8 +140,9 @@ describe("CreateAppointmentUseCase", () => {
 			usersRepository,
 			referralsRepository,
 			customerRewardsRepository,
-			connection,
 			grantCustomerRewardsService,
+			new CustomerRewardUsageService(),
+			transactionProvider,
 		);
 	});
 
@@ -221,23 +163,20 @@ describe("CreateAppointmentUseCase", () => {
 			items: [{ serviceId: "service-id", price: 90 }],
 		});
 
-		expect(trxAppointmentsRepository.saveWithItems).toHaveBeenCalledTimes(1);
+		expect(appointmentsRepository.saveWithItems).toHaveBeenCalledTimes(1);
 
 		const [, appointment, items] =
-			vi.mocked(trxAppointmentsRepository.saveWithItems).mock.calls[0] ?? [];
+			vi.mocked(appointmentsRepository.saveWithItems).mock.calls[0] ?? [];
 
 		expect(appointment?.subtotal).toBe(90);
 		expect(appointment?.discountAmount).toBe(10);
 		expect(appointment?.total).toBe(80);
 		expect(appointment?.userId).toBe("user-id");
 		expect(items?.[0]?.returnDueDate).toBe("2026-11-16");
-		expect(
-			trxReferralsRepository.convertPendingByReferredId,
-		).toHaveBeenCalledWith(
+		expect(referralsRepository.convertPendingByReferredId).toHaveBeenCalledWith(
 			TENANT_ID,
 			"customer-id",
 			new Date("2026-10-17T14:30:00.000Z"),
-			expect.anything(),
 		);
 	});
 
@@ -249,7 +188,7 @@ describe("CreateAppointmentUseCase", () => {
 		vi.mocked(servicesRepository.findActiveById).mockResolvedValue(
 			activeService,
 		);
-		vi.mocked(trxAppointmentsRepository.countByCustomerId).mockResolvedValue(2);
+		vi.mocked(appointmentsRepository.countByCustomerId).mockResolvedValue(2);
 
 		await sut.execute(TENANT_ID, {
 			customerId: "customer-id",
@@ -259,7 +198,7 @@ describe("CreateAppointmentUseCase", () => {
 		});
 
 		expect(
-			trxReferralsRepository.convertPendingByReferredId,
+			referralsRepository.convertPendingByReferredId,
 		).not.toHaveBeenCalled();
 	});
 
@@ -280,7 +219,7 @@ describe("CreateAppointmentUseCase", () => {
 		});
 
 		const [, appointment] =
-			vi.mocked(trxAppointmentsRepository.saveWithItems).mock.calls[0] ?? [];
+			vi.mocked(appointmentsRepository.saveWithItems).mock.calls[0] ?? [];
 		expect(appointment?.userId).toBe("user-id");
 	});
 
@@ -303,7 +242,7 @@ describe("CreateAppointmentUseCase", () => {
 			}),
 		).rejects.toThrow("O desconto não pode ser maior que o subtotal");
 
-		expect(connection.transaction).not.toHaveBeenCalled();
+		expect(appointmentsRepository.saveWithItems).not.toHaveBeenCalled();
 	});
 
 	it("lança erro quando não há serviços", async () => {
@@ -365,9 +304,69 @@ describe("CreateAppointmentUseCase", () => {
 		});
 
 		const [, appointment] =
-			vi.mocked(trxAppointmentsRepository.saveWithItems).mock.calls[0] ?? [];
+			vi.mocked(appointmentsRepository.saveWithItems).mock.calls[0] ?? [];
 		expect(appointment?.discountAmount).toBe(9);
-		expect(trxCustomerRewardsRepository.update).toHaveBeenCalledTimes(1);
+		expect(
+			customerRewardsRepository.markAsUsedIfAvailable,
+		).toHaveBeenCalledWith(
+			TENANT_ID,
+			expect.objectContaining({
+				id: "reward-id",
+				status: "USED",
+				appointmentId: appointment?.id,
+			}),
+		);
+	});
+
+	it("lança erro quando o benefício já foi consumido por outra requisição", async () => {
+		vi.mocked(customersRepository.findActiveById).mockResolvedValue(
+			activeCustomer,
+		);
+		vi.mocked(usersRepository.findById).mockResolvedValue(loggedUser);
+		vi.mocked(servicesRepository.findActiveById).mockResolvedValue(
+			activeService,
+		);
+		vi.mocked(customerRewardsRepository.findDetailById).mockResolvedValue({
+			reward: new CustomerReward(
+				{
+					customerId: "customer-id",
+					loyaltyRuleId: "rule-id",
+					referralId: null,
+					appointmentId: null,
+					grantYear: null,
+					status: "AVAILABLE",
+					grantedAt: new Date("2026-10-01T12:00:00.000Z"),
+					expiresAt: new Date("2026-12-01T12:00:00.000Z"),
+					usedAt: null,
+				},
+				"reward-id",
+			),
+			ruleName: "Boas-vindas",
+			triggerType: "FIRST_VISIT",
+			visitCount: null,
+			rewardType: "PERCENT_DISCOUNT",
+			rewardValue: 10,
+			freeServiceId: null,
+			freeServiceName: null,
+			validDays: 30,
+		});
+
+		vi.mocked(
+			customerRewardsRepository.markAsUsedIfAvailable,
+		).mockResolvedValue(false);
+
+		await expect(
+			sut.execute(TENANT_ID, {
+				customerId: "customer-id",
+				appointmentDate: "2026-10-17T14:30:00.000Z",
+				loggedUserId: "user-id",
+				customerRewardId: "reward-id",
+				discountAmount: 9,
+				items: [{ serviceId: "service-id", price: 90 }],
+			}),
+		).rejects.toThrow("O benefício não está disponível para uso");
+
+		expect(grantCustomerRewardsService.grantVisitCount).not.toHaveBeenCalled();
 	});
 
 	it("lança erro quando o cliente não está ativo", async () => {
@@ -381,5 +380,101 @@ describe("CreateAppointmentUseCase", () => {
 				items: [{ serviceId: "service-id", price: 80 }],
 			}),
 		).rejects.toThrow("Cliente não encontrado");
+	});
+
+	it("retorna os benefícios por visita e por indicação convertida no primeiro atendimento", async () => {
+		const visitReward = { id: "visit-reward" } as GrantedRewardDTO;
+		const referralReward = { id: "referral-reward" } as GrantedRewardDTO;
+		vi.mocked(customersRepository.findActiveById).mockResolvedValue(
+			activeCustomer,
+		);
+		vi.mocked(usersRepository.findById).mockResolvedValue(loggedUser);
+		vi.mocked(servicesRepository.findActiveById).mockResolvedValue(
+			activeService,
+		);
+		vi.mocked(grantCustomerRewardsService.grantVisitCount).mockResolvedValue([
+			visitReward,
+		]);
+		vi.mocked(
+			grantCustomerRewardsService.grantForConvertedReferrals,
+		).mockResolvedValue([referralReward]);
+
+		const result = await sut.execute(TENANT_ID, {
+			customerId: "customer-id",
+			appointmentDate: "2026-10-17T14:30:00.000Z",
+			loggedUserId: "user-id",
+			items: [{ serviceId: "service-id", price: 80 }],
+		});
+
+		expect(result.grantedRewards).toEqual([visitReward, referralReward]);
+	});
+
+	it("lê o benefício somente dentro da transação", async () => {
+		vi.mocked(customersRepository.findActiveById).mockResolvedValue(
+			activeCustomer,
+		);
+		vi.mocked(usersRepository.findById).mockResolvedValue(loggedUser);
+		vi.mocked(servicesRepository.findActiveById).mockResolvedValue(
+			activeService,
+		);
+		vi.mocked(transactionProvider.runInTransaction).mockRejectedValue(
+			new Error("transação não iniciada"),
+		);
+
+		await expect(
+			sut.execute(TENANT_ID, {
+				customerId: "customer-id",
+				appointmentDate: "2026-10-17T14:30:00.000Z",
+				loggedUserId: "user-id",
+				customerRewardId: "reward-id",
+				items: [{ serviceId: "service-id", price: 90 }],
+			}),
+		).rejects.toThrow("transação não iniciada");
+
+		expect(customerRewardsRepository.findDetailById).not.toHaveBeenCalled();
+		expect(appointmentsRepository.saveWithItems).not.toHaveBeenCalled();
+	});
+
+	it("grava tudo dentro da transação", async () => {
+		const activeDuringWrites: boolean[] = [];
+		vi.mocked(customersRepository.findActiveById).mockResolvedValue(
+			activeCustomer,
+		);
+		vi.mocked(usersRepository.findById).mockResolvedValue(loggedUser);
+		vi.mocked(servicesRepository.findActiveById).mockResolvedValue(
+			activeService,
+		);
+		vi.mocked(appointmentsRepository.saveWithItems).mockImplementation(
+			async () => {
+				activeDuringWrites.push(transactionProvider.isActive());
+			},
+		);
+		vi.mocked(grantCustomerRewardsService.grantVisitCount).mockImplementation(
+			async () => {
+				activeDuringWrites.push(transactionProvider.isActive());
+				return [];
+			},
+		);
+		vi.mocked(
+			referralsRepository.convertPendingByReferredId,
+		).mockImplementation(async () => {
+			activeDuringWrites.push(transactionProvider.isActive());
+			return [];
+		});
+		vi.mocked(
+			grantCustomerRewardsService.grantForConvertedReferrals,
+		).mockImplementation(async () => {
+			activeDuringWrites.push(transactionProvider.isActive());
+			return [];
+		});
+
+		await sut.execute(TENANT_ID, {
+			customerId: "customer-id",
+			appointmentDate: "2026-10-17T14:30:00.000Z",
+			loggedUserId: "user-id",
+			items: [{ serviceId: "service-id", price: 80 }],
+		});
+
+		expect(activeDuringWrites).toEqual(Array(4).fill(true));
 	});
 });
