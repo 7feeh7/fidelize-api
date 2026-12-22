@@ -1,4 +1,3 @@
-import type { Knex } from "knex";
 import type { Appointment } from "@/entities/Appointment";
 import type { AppointmentItem } from "@/entities/AppointmentItem";
 
@@ -60,13 +59,11 @@ export interface IAppointmentsRepository {
 		tenantId: string,
 		appointment: Appointment,
 		items: AppointmentItem[],
-		trx?: Knex.Transaction,
 	): Promise<void>;
 	updateWithItems(
 		tenantId: string,
 		appointment: Appointment,
 		items: AppointmentItem[],
-		trx?: Knex.Transaction,
 	): Promise<void>;
 	findById(tenantId: string, id: string): Promise<Appointment | null>;
 	findDetailById(
@@ -77,11 +74,7 @@ export interface IAppointmentsRepository {
 		tenantId: string,
 		params: ListAppointmentsParams,
 	): Promise<ListAppointmentsResult>;
-	countByCustomerId(
-		tenantId: string,
-		customerId: string,
-		trx?: Knex.Transaction,
-	): Promise<number>;
+	countByCustomerId(tenantId: string, customerId: string): Promise<number>;
 	getStatsByCustomerId(
 		tenantId: string,
 		customerId: string,

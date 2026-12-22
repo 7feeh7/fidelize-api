@@ -1,6 +1,6 @@
-import type { Knex } from "knex";
 import { User, type UserRole } from "@/entities/User";
 import type { IUsersRepository } from "../IUsersRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToUser(row: Record<string, unknown>): User {
 	return new User(
@@ -18,9 +18,10 @@ function mapRowToUser(row: Record<string, unknown>): User {
 	);
 }
 
-export class PostgresUsersRepository implements IUsersRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresUsersRepository
+	extends PostgresRepository
+	implements IUsersRepository
+{
 	async save(user: User): Promise<void> {
 		await this.connection("users").insert({
 			id: user.id,

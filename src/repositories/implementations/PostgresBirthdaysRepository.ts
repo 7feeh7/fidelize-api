@@ -1,10 +1,10 @@
-import type { Knex } from "knex";
 import { isBirthdayOnDate } from "@/utils/birthday";
 import { normalizeDateOnly } from "@/utils/dateOnly";
 import type {
 	BirthdayCustomerRecord,
 	IBirthdaysRepository,
 } from "../IBirthdaysRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToRecord(row: Record<string, unknown>): BirthdayCustomerRecord {
 	return {
@@ -15,9 +15,10 @@ function mapRowToRecord(row: Record<string, unknown>): BirthdayCustomerRecord {
 	};
 }
 
-export class PostgresBirthdaysRepository implements IBirthdaysRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresBirthdaysRepository
+	extends PostgresRepository
+	implements IBirthdaysRepository
+{
 	async listCandidatesForDate(
 		tenantId: string,
 		asOfDate: string,

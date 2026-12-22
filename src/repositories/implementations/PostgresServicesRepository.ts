@@ -1,6 +1,6 @@
-import type { Knex } from "knex";
 import { Service } from "@/entities/Service";
 import type { IServicesRepository } from "../IServicesRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToService(row: Record<string, unknown>): Service {
 	return new Service(
@@ -16,9 +16,10 @@ function mapRowToService(row: Record<string, unknown>): Service {
 	);
 }
 
-export class PostgresServicesRepository implements IServicesRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresServicesRepository
+	extends PostgresRepository
+	implements IServicesRepository
+{
 	async save(tenantId: string, service: Service): Promise<void> {
 		await this.connection("services").insert({
 			tenant_id: tenantId,

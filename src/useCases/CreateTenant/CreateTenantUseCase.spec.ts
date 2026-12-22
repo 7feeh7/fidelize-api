@@ -1,51 +1,46 @@
-// biome-ignore-all lint/complexity/useArrowFunction: o Vitest 5 instancia o mock com new
-import type { Knex } from "knex";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_MESSAGE_TEMPLATES } from "@/config/defaultMessageTemplates";
 import { Tenant } from "@/entities/Tenant";
-import type { ITenantsRepository } from "@/repositories/ITenantsRepository";
-import { PostgresMessageTemplatesRepository } from "@/repositories/implementations/PostgresMessageTemplatesRepository";
-import { PostgresTenantsRepository } from "@/repositories/implementations/PostgresTenantsRepository";
+import { ValidationError } from "@/errors/ValidationError";
+import type { IMessageTemplatesRepository } from "@/repositories/IMessageTemplatesRepository";
+import {
+	type ITenantsRepository,
+	SLUG_IN_USE_MESSAGE,
+} from "@/repositories/ITenantsRepository";
+import {
+	createFakeTransactionProvider,
+	type FakeTransactionProvider,
+} from "@/test/createFakeTransactionProvider";
 import { CreateTenantUseCase } from "./CreateTenantUseCase";
 
-vi.mock("@/repositories/implementations/PostgresTenantsRepository", () => ({
-	PostgresTenantsRepository: vi.fn(),
-}));
-vi.mock(
-	"@/repositories/implementations/PostgresMessageTemplatesRepository",
-	() => ({
-		PostgresMessageTemplatesRepository: vi.fn(),
-	}),
-);
-
 describe("CreateTenantUseCase", () => {
-	const saveTenant = vi.fn();
-	const saveTemplate = vi.fn();
 	let tenantsRepository: ITenantsRepository;
-	let connection: Knex;
+	let messageTemplatesRepository: IMessageTemplatesRepository;
+	let transactionProvider: FakeTransactionProvider;
 	let sut: CreateTenantUseCase;
 
 	beforeEach(() => {
-		saveTenant.mockReset();
-		saveTemplate.mockReset();
-		vi.mocked(PostgresTenantsRepository).mockImplementation(function () {
-			return { save: saveTenant } as never;
-		});
-		vi.mocked(PostgresMessageTemplatesRepository).mockImplementation(
-			function () {
-				return { save: saveTemplate } as never;
-			},
-		);
 		tenantsRepository = {
 			save: vi.fn(),
 			findById: vi.fn(),
 			findBySlug: vi.fn().mockResolvedValue(null),
 			listWithAccess: vi.fn(),
 		};
-		connection = {
-			transaction: vi.fn(async (callback) => callback({} as Knex.Transaction)),
-		} as unknown as Knex;
-		sut = new CreateTenantUseCase(tenantsRepository, connection);
+		messageTemplatesRepository = {
+			save: vi.fn(),
+			findById: vi.fn(),
+			findActiveAutomaticByType: vi.fn(),
+			listAll: vi.fn(),
+			update: vi.fn(),
+			setActive: vi.fn(),
+			deactivateActiveByAutomaticType: vi.fn(),
+		};
+		transactionProvider = createFakeTransactionProvider();
+		sut = new CreateTenantUseCase(
+			tenantsRepository,
+			messageTemplatesRepository,
+			transactionProvider,
+		);
 	});
 
 	it("cria o negócio em TRIAL e os modelos padrão na mesma transação", async () => {
@@ -54,24 +49,27 @@ describe("CreateTenantUseCase", () => {
 			slug: "barbearia-do-ze",
 		});
 
-		expect(connection.transaction).toHaveBeenCalledTimes(1);
-		expect(saveTenant).toHaveBeenCalledTimes(1);
+		expect(transactionProvider.runInTransaction).toHaveBeenCalledTimes(1);
+		expect(tenantsRepository.save).toHaveBeenCalledTimes(1);
 
-		const saved = saveTenant.mock.calls[0]?.[0] as Tenant;
+		const saved = vi.mocked(tenantsRepository.save).mock
+			.calls[0]?.[0] as Tenant;
 		expect(saved).toBeInstanceOf(Tenant);
 		expect(saved.name).toBe("Barbearia do Zé");
 		expect(saved.slug).toBe("barbearia-do-ze");
 		expect(saved.status).toBe("TRIAL");
 		expect(result).toEqual({ id: saved.id });
 
-		expect(saveTemplate).toHaveBeenCalledTimes(
+		expect(messageTemplatesRepository.save).toHaveBeenCalledTimes(
 			DEFAULT_MESSAGE_TEMPLATES.length,
 		);
-		for (const call of saveTemplate.mock.calls) {
+		const savedTemplates = vi.mocked(messageTemplatesRepository.save).mock
+			.calls;
+		for (const call of savedTemplates) {
 			expect(call[0]).toBe(saved.id);
 			expect(call[1].active).toBe(true);
 		}
-		expect(saveTemplate.mock.calls.map((call) => call[1].type)).toEqual([
+		expect(savedTemplates.map((call) => call[1].type)).toEqual([
 			"RETURN_REMINDER",
 			"BIRTHDAY",
 		]);
@@ -86,15 +84,19 @@ describe("CreateTenantUseCase", () => {
 			"O slug já está em uso",
 		);
 
-		expect(connection.transaction).not.toHaveBeenCalled();
+		expect(transactionProvider.runInTransaction).not.toHaveBeenCalled();
 	});
 
-	it("traduz a violação de unicidade quando dois cadastros disputam o slug", async () => {
-		saveTenant.mockRejectedValue(Object.assign(new Error(), { code: "23505" }));
+	it("não cria modelos quando salvar o negócio falha", async () => {
+		vi.mocked(tenantsRepository.save).mockRejectedValue(
+			new ValidationError(SLUG_IN_USE_MESSAGE),
+		);
 
 		await expect(sut.execute({ name: "Salão", slug: "salao" })).rejects.toThrow(
-			"O slug já está em uso",
+			SLUG_IN_USE_MESSAGE,
 		);
+
+		expect(messageTemplatesRepository.save).not.toHaveBeenCalled();
 	});
 
 	it.each(["", "Com Espaco", "MAIUSCULA", "acento-é", "-inicio", "fim-"])(
@@ -109,6 +111,22 @@ describe("CreateTenantUseCase", () => {
 	it("rejeita nome vazio", async () => {
 		await expect(sut.execute({ name: "  ", slug: "salao" })).rejects.toThrow(
 			"Nome do negócio inválido",
+		);
+	});
+
+	it("grava tudo dentro da transação", async () => {
+		const activeDuringWrites: boolean[] = [];
+		vi.mocked(tenantsRepository.save).mockImplementation(async () => {
+			activeDuringWrites.push(transactionProvider.isActive());
+		});
+		vi.mocked(messageTemplatesRepository.save).mockImplementation(async () => {
+			activeDuringWrites.push(transactionProvider.isActive());
+		});
+
+		await sut.execute({ name: "Salão", slug: "salao" });
+
+		expect(activeDuringWrites).toEqual(
+			Array(1 + DEFAULT_MESSAGE_TEMPLATES.length).fill(true),
 		);
 	});
 });

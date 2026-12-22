@@ -24,8 +24,10 @@ const TRANSACTION_CONTROL = /^(BEGIN|COMMIT|ROLLBACK)\b/i;
 export function createCaptureKnex(): {
 	db: Knex;
 	captured: CapturedQuery[];
+	statements: string[];
 } {
 	const captured: CapturedQuery[] = [];
+	const statements: string[] = [];
 
 	class CaptureClient extends ClientPG {
 		acquireConnection() {
@@ -38,6 +40,7 @@ export function createCaptureKnex(): {
 
 		_query(_connection: unknown, query: Record<string, unknown>) {
 			const sql = String(query.sql);
+			statements.push(sql);
 
 			if (!TRANSACTION_CONTROL.test(sql)) {
 				captured.push({ sql, bindings: (query.bindings ?? []) as unknown[] });
@@ -55,5 +58,5 @@ export function createCaptureKnex(): {
 
 	const db = knex({ client: CaptureClient as unknown as typeof knex.Client });
 
-	return { db, captured };
+	return { db, captured, statements };
 }

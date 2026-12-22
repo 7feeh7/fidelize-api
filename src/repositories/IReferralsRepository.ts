@@ -1,4 +1,3 @@
-import type { Knex } from "knex";
 import type { Referral, ReferralStatus } from "@/entities/Referral";
 
 export interface ReferralListItem {
@@ -41,6 +40,5 @@ export interface IReferralsRepository {
 		tenantId: string,
 		referredId: string,
 		convertedAt: Date,
-		trx?: Knex.Transaction,
 	): Promise<Referral[]>;
 }

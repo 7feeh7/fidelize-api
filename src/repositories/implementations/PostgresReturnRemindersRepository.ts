@@ -1,4 +1,3 @@
-import type { Knex } from "knex";
 import { normalizeDateOnly, subtractDaysFromDateOnly } from "@/utils/dateOnly";
 import type {
 	IReturnRemindersRepository,
@@ -6,6 +5,7 @@ import type {
 	OverdueReturnListItem,
 	ReturnReminderCandidate,
 } from "../IReturnRemindersRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToCandidate(
 	row: Record<string, unknown>,
@@ -21,10 +21,9 @@ function mapRowToCandidate(
 }
 
 export class PostgresReturnRemindersRepository
+	extends PostgresRepository
 	implements IReturnRemindersRepository
 {
-	constructor(private connection: Knex) {}
-
 	private openReturnObligationsQuery(tenantId: string) {
 		return this.connection("appointment_items as ai")
 			.join("appointments as a", "a.id", "ai.appointment_id")

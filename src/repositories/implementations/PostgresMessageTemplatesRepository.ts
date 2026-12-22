@@ -1,10 +1,10 @@
-import type { Knex } from "knex";
 import {
 	type AutomaticMessageTemplateType,
 	MessageTemplate,
 	type MessageTemplateType,
 } from "@/entities/MessageTemplate";
 import type { IMessageTemplatesRepository } from "../IMessageTemplatesRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToMessageTemplate(
 	row: Record<string, unknown>,
@@ -21,10 +21,9 @@ function mapRowToMessageTemplate(
 }
 
 export class PostgresMessageTemplatesRepository
+	extends PostgresRepository
 	implements IMessageTemplatesRepository
 {
-	constructor(private connection: Knex) {}
-
 	async save(tenantId: string, template: MessageTemplate): Promise<void> {
 		await this.connection("message_templates").insert({
 			tenant_id: tenantId,

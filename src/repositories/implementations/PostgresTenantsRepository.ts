@@ -1,10 +1,15 @@
-import type { Knex } from "knex";
 import {
 	TENANT_STATUSES_WITH_ACCESS,
 	Tenant,
 	type TenantStatus,
 } from "@/entities/Tenant";
-import type { ITenantsRepository } from "../ITenantsRepository";
+import { ValidationError } from "@/errors/ValidationError";
+import { isPostgresUniqueViolation } from "@/utils/isPostgresUniqueViolation";
+import {
+	type ITenantsRepository,
+	SLUG_IN_USE_MESSAGE,
+} from "../ITenantsRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 function mapRowToTenant(row: Record<string, unknown>): Tenant {
 	return new Tenant(
@@ -17,16 +22,25 @@ function mapRowToTenant(row: Record<string, unknown>): Tenant {
 	);
 }
 
-export class PostgresTenantsRepository implements ITenantsRepository {
-	constructor(private connection: Knex) {}
-
+export class PostgresTenantsRepository
+	extends PostgresRepository
+	implements ITenantsRepository
+{
 	async save(tenant: Tenant): Promise<void> {
-		await this.connection("tenants").insert({
-			id: tenant.id,
-			name: tenant.name,
-			slug: tenant.slug,
-			status: tenant.status,
-		});
+		try {
+			await this.connection("tenants").insert({
+				id: tenant.id,
+				name: tenant.name,
+				slug: tenant.slug,
+				status: tenant.status,
+			});
+		} catch (error) {
+			if (isPostgresUniqueViolation(error)) {
+				throw new ValidationError(SLUG_IN_USE_MESSAGE);
+			}
+
+			throw error;
+		}
 	}
 
 	async findById(id: string): Promise<Tenant | null> {

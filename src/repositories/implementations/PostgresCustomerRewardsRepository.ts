@@ -7,6 +7,7 @@ import type {
 	CustomerRewardListItem,
 	ICustomerRewardsRepository,
 } from "../ICustomerRewardsRepository";
+import { PostgresRepository } from "./PostgresRepository";
 
 const NULL_REFERRAL_SENTINEL = "00000000-0000-0000-0000-000000000000";
 
@@ -44,10 +45,9 @@ function mapRowToCustomerReward(row: Record<string, unknown>): CustomerReward {
 }
 
 export class PostgresCustomerRewardsRepository
+	extends PostgresRepository
 	implements ICustomerRewardsRepository
 {
-	constructor(private connection: Knex) {}
-
 	async save(tenantId: string, reward: CustomerReward): Promise<void> {
 		await this.connection("customer_rewards").insert({
 			tenant_id: tenantId,
